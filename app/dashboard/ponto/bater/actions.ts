@@ -5,7 +5,7 @@ import { ehUserAgentMobile } from '@/utils/ponto/dispositivo'
 import { getSessionUser, type SessionUser } from '@/utils/permissions'
 import { validarTokenPonto } from '@/utils/ponto/token'
 import { horaSP } from '@/utils/ponto/calculo'
-import { lerLocalEmpresa, verificarLocal } from '@/utils/ponto/geo'
+import { lerLocaisEmpresa, verificarLocal } from '@/utils/ponto/geo'
 import { segredoPonto } from '@/utils/ponto/registros'
 import { chamarFolhaUnica, registroDaFolhaUnica, ultimaBatida } from '@/utils/ponto/folha-unica'
 import {
@@ -66,11 +66,11 @@ async function conferirCelularNaEmpresa(
   if (!ehUserAgentMobile((await headers()).get('user-agent'))) {
     return { ok: false, erro: 'O ponto só pode ser batido pelo celular.' }
   }
-  const local = lerLocalEmpresa(process.env)
-  if (!local) {
+  const locais = lerLocaisEmpresa(process.env)
+  if (locais.length === 0) {
     return { ok: false, erro: 'Ponto indisponível: a localização da empresa não está configurada.' }
   }
-  return verificarLocal(local, { lat: pos?.lat, lng: pos?.lng, precisaoM: pos?.precisaoM })
+  return verificarLocal(locais, { lat: pos?.lat, lng: pos?.lng, precisaoM: pos?.precisaoM })
 }
 
 /** Ponto pelo QR code: exige token de QR válido e o celular dentro da empresa. */
@@ -105,5 +105,5 @@ export async function baterPontoDigital(pos: PosicaoInformada): Promise<BaterPon
 
 /** Se o ponto digital está configurado no servidor (para a tela mostrar ou esconder o botão). */
 export async function pontoDigitalDisponivel(): Promise<boolean> {
-  return lerLocalEmpresa(process.env) !== null
+  return lerLocaisEmpresa(process.env).length > 0
 }

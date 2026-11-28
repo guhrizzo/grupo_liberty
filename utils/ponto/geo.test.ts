@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { distanciaMetros, lerLocalEmpresa, verificarLocal } from './geo'
+import { distanciaMetros, lerLocaisEmpresa, lerLocalEmpresa, verificarLocal } from './geo'
 
 const empresa = { lat: -23.55052, lng: -46.633308, raioM: 200 }
 
@@ -31,6 +31,17 @@ describe('local da empresa (env)', () => {
 })
 
 describe('verificação de local', () => {
+  it('aceita os dois locais configurados e bloqueia posições fora dos dois raios', () => {
+    const locais = lerLocaisEmpresa({
+      PONTO_EMPRESA_LAT: '-23',
+      PONTO_EMPRESA_LNG: '-46',
+    })
+
+    expect(verificarLocal(locais, { lat: -23, lng: -46, precisaoM: 20 })).toEqual({ ok: true, distanciaM: 0 })
+    expect(verificarLocal(locais, { lat: -22.3282391, lng: -49.0661404, precisaoM: 20 })).toEqual({ ok: true, distanciaM: 0 })
+    expect(verificarLocal(locais, { lat: -22.326, lng: -49.0661404, precisaoM: 20 }).ok).toBe(false)
+  })
+
   it('libera dentro do raio', () => {
     const r = verificarLocal(empresa, { lat: empresa.lat + 0.0005, lng: empresa.lng, precisaoM: 20 })
     expect(r.ok).toBe(true)

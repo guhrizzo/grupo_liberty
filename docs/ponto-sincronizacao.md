@@ -74,7 +74,7 @@ A detecção de aparelho é regra de uso (User-Agent), **não** segurança: quem
 - O QR codifica `https://<dominio>/dashboard/ponto/bater?t=<token>`. O leitor do site só aceita QR cuja origem seja o próprio domínio e cujo caminho seja `/dashboard/ponto/bater`.
 
 ### 2.5 Localização
-- Centro: `PONTO_EMPRESA_LAT` / `PONTO_EMPRESA_LNG`; raio `PONTO_RAIO_M` (padrão **200 m**).
+- A batida digital e por QR é aceita dentro do raio de um dos locais autorizados. O endereço principal usa `PONTO_EMPRESA_LAT` / `PONTO_EMPRESA_LNG` e `PONTO_RAIO_M` (padrão **200 m**). A Av. Duque de Caxias, 9-78, em Bauru, usa raio de **200 m**.
 - Distância pela fórmula de haversine (raio da Terra 6.371.000 m).
 - O servidor recusa se a **precisão do GPS** informada for pior que **100 m** (evita liberar com localização aproximada por Wi-Fi/IP).
 - Se a localização da empresa não estiver configurada, o ponto fica **bloqueado** (não libera).
