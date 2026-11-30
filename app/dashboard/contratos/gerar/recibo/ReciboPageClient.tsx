@@ -156,7 +156,12 @@ export default function ReciboPageClient({ veiculos, podeExcluir }: { veiculos: 
 
       {/* Fixo no topo ao rolar (mesmo esquema da página de contrato). */}
       <div className="sticky -top-8 z-20 -mx-4 bg-slate-50/90 px-4 py-2 backdrop-blur md:-mx-8 md:px-8 adobe-dark:bg-[var(--color-adobe-bg-0)]/90">
-        <SegmentedControl options={ABAS} value={aba} onChange={setAba} ariaLabel="Seção do recibo" />
+        <div className="flex items-center justify-between gap-3">
+          <SegmentedControl options={ABAS} value={aba} onChange={setAba} ariaLabel="Seção do recibo" />
+          <Button size="sm" variant="liberty" leftIcon={<IconFileDownload size={16} />} onClick={gerar} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
+            Gerar PDF
+          </Button>
+        </div>
       </div>
 
       {aba === 'simulacao' && (
@@ -256,6 +261,12 @@ export default function ReciboPageClient({ veiculos, podeExcluir }: { veiculos: 
             </div>
             <Input id="rc-r-end" label="Endereço" placeholder="Rua, número, bairro, cidade/UF" value={e.endereco} onChange={(ev) => setE('endereco', ev.target.value)} autoComplete="off" />
           </Bloco>
+
+          <div className="flex justify-end">
+            <Button type="submit" variant="liberty" leftIcon={<IconFileDownload size={16} />} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
+              Gerar PDF
+            </Button>
+          </div>
         </form>
 
         <div className="mt-4">

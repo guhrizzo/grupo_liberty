@@ -227,7 +227,12 @@ export default function ContratoPageClient({ tipo, veiculos }: { tipo: TipoContr
           acontece dentro dele: `-top-8` anula esse padding e a faixa cola no topo, sem deixar a folha
           aparecer acima. As margens negativas compensam o padding lateral. */}
       <div className="sticky -top-8 z-20 -mx-4 bg-slate-50/90 px-4 py-2 backdrop-blur md:-mx-8 md:px-8 adobe-dark:bg-[var(--color-adobe-bg-0)]/90">
-        <SegmentedControl options={ABAS} value={aba} onChange={setAba} ariaLabel="Seção do contrato" />
+        <div className="flex items-center justify-between gap-3">
+          <SegmentedControl options={ABAS} value={aba} onChange={setAba} ariaLabel="Seção do contrato" />
+          <Button size="sm" variant="liberty" leftIcon={<IconFileDownload size={16} />} onClick={gerar} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
+            Gerar PDF
+          </Button>
+        </div>
       </div>
 
       {aba === 'contrato' && (
@@ -485,6 +490,12 @@ export default function ContratoPageClient({ tipo, veiculos }: { tipo: TipoContr
             </>
           )}
           {!locacao && !parcelado && blocoTestemunhas}
+
+          <div className="flex justify-end">
+            <Button type="submit" variant="liberty" leftIcon={<IconFileDownload size={16} />} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
+              Gerar PDF
+            </Button>
+          </div>
         </form>
       </div>
     </div>
