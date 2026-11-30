@@ -48,6 +48,7 @@ function entrada(): GerarContratoInput {
     },
     compra: {
       ...compraVazia(),
+      testemunhas: [...TESTEMUNHAS_PADRAO.slice(0, 1), { nome: 'TESTEMUNHA DE TESTE', cpf: '11144477735' }],
       marca: 'Hyundai',
       modelo: 'HB20 1.0',
       cor: 'Branca',
@@ -205,7 +206,7 @@ describe('promessa de compra parcelada', () => {
         categoria: 'PARTICULAR',
         conservacao: 'USADO',
         intermediador: { ...INTERMEDIADOR_PADRAO },
-        testemunhas: TESTEMUNHAS_PADRAO.map((t) => ({ ...t })),
+        testemunhas: [TESTEMUNHAS_PADRAO[0], { nome: 'TESTEMUNHA DE TESTE', cpf: '11144477735' }].map((t) => ({ ...t })),
         pagamentos: '2',
         valorPagamento: 'R$ 4.250,00',
         vencimentos: ['2026-12-10', '2027-01-10'],
@@ -312,7 +313,7 @@ describe('prestação de serviços de intermediação', () => {
     expect(x).not.toContain('RG nº')
     expect(x).toContain('LIBERTY CAR VEICULOS LTDA')
     expect(x).toContain('pagamento à vista até o dia 05/12/2026')
-    expect(x).toContain('ALEX RODRIGO LEVORATO PARRELLA')
+    expect(x).toContain('TESTEMUNHA DE TESTE')
     expect(x).not.toMatch(/NaN|undefined/)
   })
 

@@ -190,17 +190,16 @@ export const INTERMEDIADOR_PADRAO: IntermediadorInput = {
 
 export const TESTEMUNHAS_PADRAO: TestemunhaInput[] = [
   { nome: 'ÁLESIS SILVA QUIO', cpf: '54234245852' },
-  { nome: 'ALEX RODRIGO LEVORATO PARRELLA', cpf: '54440899803' },
+  { nome: '', cpf: '' },
 ]
 
 /**
  * Valor inicial das testemunhas na prestação de serviços e na recuperação de valores.
- * São os dados que esses modelos já traziam fixos (o CPF do Alex difere do de
- * TESTEMUNHAS_PADRAO); agora são só o ponto de partida do formulário.
+ * A testemunha 2 começa em branco e deve ser preenchida no formulário.
  */
 export const TESTEMUNHAS_PADRAO_SERVICOS: TestemunhaInput[] = [
   { nome: 'ALESIS SILVA QUIO', cpf: '54234245852' },
-  { nome: 'ALEX RODRIGO LEVORATO PARRELLA', cpf: '26298875883' },
+  { nome: '', cpf: '' },
 ]
 
 /**
