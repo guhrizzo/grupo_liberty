@@ -61,6 +61,32 @@ export const BATIDA_LABEL: Record<Batida, string> = {
 
 /** Jornada diária padrão, em minutos (8h). */
 export const JORNADA_PADRAO_MIN = 480
+
+/**
+ * Jornada semanal própria de quem não segue a jornada única. Índice = dia da semana
+ * (0 = domingo … 6 = sábado), valor em minutos. Tem prioridade sobre a jornada
+ * única salva na folha (liberty-sistema).
+ */
+export const JORNADA_SEMANAL_POR_EMAIL: Readonly<Record<string, readonly number[]>> = {
+  // Jessica: seg–sex 8h30, sábado 6h30, domingo sem jornada.
+  'jhessycamalaquias1@gmail.com': [0, 510, 510, 510, 510, 510, 390],
+}
+
+/** Jornada esperada (min) do funcionário em `data` (YYYY-MM-DD), ou null se usa a jornada única. */
+export function jornadaSemanalMin(email: string, data: string): number | null {
+  const semana = JORNADA_SEMANAL_POR_EMAIL[email.toLowerCase().trim()]
+  if (!semana || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return null
+  const [a, m, d] = data.split('-').map(Number)
+  return semana[new Date(Date.UTC(a, m - 1, d)).getUTCDay()] ?? null
+}
+
+/** Texto curto da jornada semanal (ex.: "8h30 · sáb 6h30"), ou null se não há. */
+export function resumoJornadaSemanal(email: string): string | null {
+  const semana = JORNADA_SEMANAL_POR_EMAIL[email.toLowerCase().trim()]
+  if (!semana) return null
+  const f = (min: number) => `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`
+  return `${f(semana[1])} · sáb ${f(semana[6])}`
+}
 export const JORNADA_MIN_MAXIMA = 16 * 60
 
 /** Intervalo mínimo entre duas batidas seguidas (evita toque/escaneio duplo). */

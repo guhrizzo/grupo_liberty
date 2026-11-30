@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { IconCalendarEvent, IconFileSpreadsheet, IconFileTypePdf, IconMapPin, IconPencil, IconQrcode } from '@tabler/icons-react'
 import { Button, Card, EmptyState, Modal, StatusBadge, useToast } from '@/app/components/ui'
-import { BATIDAS, BATIDA_LABEL, FERIADOS_NACIONAIS_FIXOS, FERIADOS_SUGESTOES, TIPO_DIA_LABEL, TIPOS_DIA_ESPECIAL, type Batida, type RegistroPonto, type TipoDiaEspecial } from '@/constants/ponto'
+import { BATIDAS, BATIDA_LABEL, FERIADOS_NACIONAIS_FIXOS, FERIADOS_SUGESTOES, resumoJornadaSemanal, TIPO_DIA_LABEL, TIPOS_DIA_ESPECIAL, type Batida, type RegistroPonto, type TipoDiaEspecial } from '@/constants/ponto'
 import { diasDoMes, formatarMinutos, horaSP, minutosTrabalhados, saldoDia } from '@/utils/ponto/calculo'
 import { useDispositivoMobile } from '@/utils/ponto/useDispositivoMobile'
 import { editarBatida, getFolhaMes, marcarDiaEspecial, salvarJornada, type FolhaMes } from './actions'
@@ -196,7 +196,7 @@ export default function FolhaClient({
                     <p className="font-semibold text-neutral-900">{f.nome}</p>
                     <p className="text-xs text-neutral-500">{f.email}</p>
                   </td>
-                  <td className="px-4 py-3 font-mono">{formatarMinutos(f.jornadaMin)}</td>
+                  <td className="px-4 py-3 font-mono">{resumoJornadaSemanal(f.email) ?? formatarMinutos(f.jornadaMin)}</td>
                   <td className="px-4 py-3">
                     {t?.diasCompletos ?? 0}
                     {!!t?.diasIncompletos && (

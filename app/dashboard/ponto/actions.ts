@@ -8,6 +8,7 @@ import { chamarFolhaUnica, registroDaFolhaUnica } from '@/utils/ponto/folha-unic
 import {
   BATIDAS,
   JORNADA_MIN_MAXIMA,
+  jornadaSemanalMin,
   TIPOS_DIA_ESPECIAL,
   type Batida,
   type RegistroPonto,
@@ -86,6 +87,10 @@ export async function getFolhaMes(mes: string, uid: string | null): Promise<Folh
   // trabalhado vira saldo positivo. O override vale para totais, tela, PDF e Excel.
   const todos = r.registros
     .map(registroDaFolhaUnica)
+    .map((reg) => {
+      const semanal = jornadaSemanalMin(reg.uid, reg.data)
+      return semanal === null ? reg : { ...reg, jornadaMin: semanal }
+    })
     .map((reg) => (especial.has(`${reg.uid}|${reg.data}`) ? { ...reg, jornadaMin: 0 } : reg))
 
   const porUid = new Map<string, RegistroPonto[]>()
