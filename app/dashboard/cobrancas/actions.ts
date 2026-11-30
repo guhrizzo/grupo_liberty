@@ -1394,9 +1394,7 @@ export async function encerrarCobranca(
       batch.update(doc.ref, { suspensa: true })
       suspensas++
     }
-    if (suspensas === 0) {
-      return { error: 'Não há parcelas a vencer para suspender neste contrato.' }
-    }
+    // Sem parcelas a vencer o contrato é encerrado mesmo assim (só registra o encerramento).
 
     const encerrada: EncerramentoCobranca = {
       em: new Date().toISOString(),
