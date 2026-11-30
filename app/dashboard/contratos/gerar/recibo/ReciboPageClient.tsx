@@ -9,6 +9,7 @@ import { listarClientesContratoAction } from '../actions'
 import { baixarPdf } from '../baixar-pdf'
 import { Bloco, Marcar } from '../campos'
 import { useBuscaPlaca } from '../useBuscaPlaca'
+import { useRolou } from '../useRolou'
 import { numeroDe, type ClienteContrato, type VeiculoParaContrato } from '../types'
 import { gerarReciboAction } from './actions'
 import HistoricoRecibos from './HistoricoRecibos'
@@ -31,6 +32,7 @@ export default function ReciboPageClient({ veiculos, podeExcluir }: { veiculos: 
   const [clientes, setClientes] = useState<ClienteContrato[]>([])
   const [recarregarHistorico, setRecarregarHistorico] = useState(0)
   const [aba, setAba] = useState<Aba>('dados')
+  const { sentinela, rolou } = useRolou()
 
   const { pagador: p, veiculo: v, recebedor: e, pagamento: g } = r
   const setP = (campo: keyof ReciboInput['pagador'], valor: string) => setR((a) => ({ ...a, pagador: { ...a.pagador, [campo]: valor } }))
@@ -122,7 +124,7 @@ export default function ReciboPageClient({ veiculos, podeExcluir }: { veiculos: 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-liberty/10 text-liberty">
             <IconReceipt size={22} stroke={2} />
@@ -148,19 +150,19 @@ export default function ReciboPageClient({ veiculos, podeExcluir }: { veiculos: 
             <IconArrowLeft size={14} stroke={2.5} />
             <span className="hidden sm:inline">Voltar para modelos</span>
           </Link>
-          <Button variant="liberty" leftIcon={<IconFileDownload size={16} />} onClick={gerar} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
-            Gerar PDF
-          </Button>
         </div>
+        <div ref={sentinela} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px" />
       </div>
 
       {/* Fixo no topo ao rolar (mesmo esquema da página de contrato). */}
       <div className="sticky -top-8 z-20 -mx-4 bg-slate-50/90 px-4 py-2 backdrop-blur md:-mx-8 md:px-8 adobe-dark:bg-[var(--color-adobe-bg-0)]/90">
         <div className="flex items-center justify-between gap-3">
           <SegmentedControl options={ABAS} value={aba} onChange={setAba} ariaLabel="Seção do recibo" />
-          <Button size="sm" variant="liberty" leftIcon={<IconFileDownload size={16} />} onClick={gerar} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
-            Gerar PDF
-          </Button>
+          {rolou && (
+            <Button size="sm" variant="liberty" leftIcon={<IconFileDownload size={16} />} onClick={gerar} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
+              Gerar PDF
+            </Button>
+          )}
         </div>
       </div>
 

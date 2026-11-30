@@ -11,6 +11,7 @@ import { baixarPdf } from '../baixar-pdf'
 import { Bloco, Marcar } from '../campos'
 import ContratoPreview from '../ContratoPreview'
 import { useBuscaPlaca } from '../useBuscaPlaca'
+import { useRolou } from '../useRolou'
 import { montarContratoGerado } from '../montar'
 import {
   FORMAS_PAGAMENTO,
@@ -57,6 +58,7 @@ export default function ContratoPageClient({ tipo, veiculos }: { tipo: TipoContr
   const [salvarCliente, setSalvarCliente] = useState(false)
   const [clientes, setClientes] = useState<ClienteContrato[]>([])
   const [aba, setAba] = useState<Aba>('dados')
+  const { sentinela, rolou } = useRolou()
 
   const info = useMemo(() => TIPOS_CONTRATO_GERADO.find((t) => t.value === tipo)!, [tipo])
   const parcelado = tipo === TIPO_PROMESSA_PARCELADA
@@ -191,7 +193,7 @@ export default function ContratoPageClient({ tipo, veiculos }: { tipo: TipoContr
   return (
     <div className="space-y-4">
       {/* ── Cabeçalho ───────────────────────────────────────── */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-liberty/10 text-liberty">
             <IconFileText size={22} stroke={2} />
@@ -217,10 +219,8 @@ export default function ContratoPageClient({ tipo, veiculos }: { tipo: TipoContr
             <IconArrowLeft size={14} stroke={2.5} />
             <span className="hidden sm:inline">Voltar para modelos</span>
           </Link>
-          <Button variant="liberty" leftIcon={<IconFileDownload size={16} />} onClick={gerar} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
-            Gerar PDF
-          </Button>
         </div>
+        <div ref={sentinela} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px" />
       </div>
 
       {/* Fixo no topo ao rolar. O <main> do dashboard tem 2rem de padding no topo e a rolagem
@@ -229,9 +229,11 @@ export default function ContratoPageClient({ tipo, veiculos }: { tipo: TipoContr
       <div className="sticky -top-8 z-20 -mx-4 bg-slate-50/90 px-4 py-2 backdrop-blur md:-mx-8 md:px-8 adobe-dark:bg-[var(--color-adobe-bg-0)]/90">
         <div className="flex items-center justify-between gap-3">
           <SegmentedControl options={ABAS} value={aba} onChange={setAba} ariaLabel="Seção do contrato" />
-          <Button size="sm" variant="liberty" leftIcon={<IconFileDownload size={16} />} onClick={gerar} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
-            Gerar PDF
-          </Button>
+          {rolou && (
+            <Button size="sm" variant="liberty" leftIcon={<IconFileDownload size={16} />} onClick={gerar} loading={isPending} loadingLabel="Gerando..." disabled={!!pendencia} title={pendencia ?? undefined}>
+              Gerar PDF
+            </Button>
+          )}
         </div>
       </div>
 
