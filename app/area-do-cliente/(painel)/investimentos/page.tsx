@@ -3,13 +3,22 @@ import { notFound } from 'next/navigation'
 import { IconArrowRight } from '@tabler/icons-react'
 import { formatDate } from '@/utils/format'
 import { formatarCentavosInvestimento } from '@/utils/investimentos/modelo'
-import { carregarInvestimentosCliente } from '@/utils/investimentos/repositorio'
+import { carregarInvestimentosCliente, clienteComInvestimentos } from '@/utils/investimentos/repositorio'
+import { carregarCarrosCliente, sincronizarAporte } from '@/utils/investimentos/carros'
+import CarrosInvestimento from './CarrosInvestimento'
 
 const card = 'rounded-xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-5'
 
-export default async function InvestimentosClientePage() {
+export default async function InvestimentosClientePage({ searchParams }: { searchParams: Promise<{ aporte?: string }> }) {
+  // Volta do checkout do Mercado Pago: confere o pagamento antes de montar a tela.
+  const { aporte } = await searchParams
+  if (aporte && /^[A-Za-z0-9]{1,64}$/.test(aporte)) {
+    const cliente = await clienteComInvestimentos()
+    if (cliente) await sincronizarAporte(aporte, cliente.documento).catch(() => null)
+  }
   const dados = await carregarInvestimentosCliente()
   if (!dados) notFound()
+  const carros = await carregarCarrosCliente()
   const ativas = dados.posicoes.filter(({ situacao }) => situacao === 'ativa')
   const saldo = ativas.reduce((total, posicao) => total + BigInt(posicao.totais.saldo), BigInt(0))
 
@@ -19,6 +28,7 @@ export default async function InvestimentosClientePage() {
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Investimentos Liberty</h1>
         <p className="mt-2 text-[var(--portal-secundario)]">Consulte as opções disponíveis e acompanhe os valores registrados nas suas posições.</p>
       </header>
+      {carros && <CarrosInvestimento {...carros} />}
       <section className="space-y-3" aria-labelledby="meus-investimentos">
         <h2 id="meus-investimentos" className="text-xl font-semibold">Meus investimentos</h2>
         {dados.posicoes.length > 0 ? (

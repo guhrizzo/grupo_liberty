@@ -5,6 +5,7 @@ import {
   buscarAssinaturaMP, buscarCobrancaAssinaturaMP, buscarPagamentoMP, cancelarAssinaturaMP, criarAssinaturaMP, criarPreferenciaMP,
   mercadoPagoHabilitado, pagamentosPorReferenciaMP, type PagamentoMP,
 } from '@/utils/mercadopago/client'
+import { tratarPagamentoInvestimento } from '@/utils/investimentos/carros'
 import { tokenPortal } from '@/utils/portal/acesso'
 import { avisarCancelamento, avisarCobranca, avisarContratacao } from './avisos'
 import { hojePosVenda, idPosVendaValido, nomeServico, pagoPosVenda, type ContratoPosVenda } from './modelo'
@@ -148,6 +149,7 @@ async function contratoPorId(id: string | undefined) {
 /** Webhook `payment`: pagamento à vista ou cobrança de assinatura com referência do contrato. */
 export async function tratarPagamentoMP(paymentId: string) {
   const p = await buscarPagamentoMP(paymentId)
+  if (p.external_reference?.startsWith('inv_')) return tratarPagamentoInvestimento(p)
   const alvo = await contratoPorId(p.external_reference)
   if (alvo) await aplicarPagamento(alvo.id, alvo.contrato, p)
 }
