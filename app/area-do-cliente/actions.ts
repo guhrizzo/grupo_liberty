@@ -1,5 +1,6 @@
 'use server'
 
+import { autocadastrarCliente } from '@/utils/portal/autocadastro'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { normalizarDocumento } from '@/utils/portal/documento'
@@ -44,6 +45,18 @@ export async function registrarIndicadoPortal(
   }
   try {
     return await registrarIndicado({ idToken, codigo, nome: dados.nome, cpf: dados.cpf, telefone: dados.telefone })
+  } catch {
+    return { erro: 'Não foi possível concluir o cadastro. Tente novamente.' }
+  }
+}
+
+export async function registrarClientePortal(idToken: string, dados: { nome: string; cpf: string; telefone: string }) {
+  if (typeof idToken !== 'string' || !idToken || idToken.length > 8192 || !dados ||
+    typeof dados.nome !== 'string' || typeof dados.cpf !== 'string' || typeof dados.telefone !== 'string') {
+    return { erro: 'Confira os dados informados.' }
+  }
+  try {
+    return await autocadastrarCliente({ idToken, ...dados })
   } catch {
     return { erro: 'Não foi possível concluir o cadastro. Tente novamente.' }
   }

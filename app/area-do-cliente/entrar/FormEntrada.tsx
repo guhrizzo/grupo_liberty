@@ -12,7 +12,7 @@ import {
 } from 'firebase/auth'
 import { IconArrowRight, IconEye, IconEyeOff, IconId, IconLock, IconMail } from '@tabler/icons-react'
 import GoogleIcon from '@/app/components/GoogleIcon'
-import { entrarPortal, entrarPortalComDocumento, registrarIndicadoPortal, solicitarRedefinicaoPortal } from '../actions'
+import { entrarPortal, entrarPortalComDocumento, registrarClientePortal, registrarIndicadoPortal, solicitarRedefinicaoPortal } from '../actions'
 import { authPortal } from './authPortal'
 import PrimeiroAcesso from './PrimeiroAcesso'
 import styles from './entrada.module.css'
@@ -44,7 +44,7 @@ function mensagemFirebase(erro: unknown) {
   }
 }
 
-export default function FormEntrada({ destino, codigoIndicacao }: { destino?: string; codigoIndicacao?: string }) {
+export default function FormEntrada({ destino, carro, codigoIndicacao }: { destino?: string; carro?: string; codigoIndicacao?: string }) {
   const router = useRouter()
   const [modo, setModo] = useState<Modo>(codigoIndicacao ? 'cadastro' : 'entrar')
   const [recuperando, setRecuperando] = useState(false)
@@ -54,8 +54,10 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
   const [mensagem, setMensagem] = useState<{ texto: string; erro: boolean } | null>(null)
   const [pendente, iniciar] = useTransition()
   const cadastro = modo === 'cadastro'
-  // Quem chega por um link de indicação cria a conta com e-mail e senha, informando nome, CPF e telefone.
+  // Cadastro aberto: a pessoa cria a conta com e-mail e senha, informando nome, CPF e telefone.
+  // Com link de indicação, o cadastro também registra a indicação.
   const indicado = cadastro && !!codigoIndicacao
+  const destinoUrl = destino ? `/area-do-cliente/entrar?destino=${encodeURIComponent(destino)}${carro ? `&carro=${encodeURIComponent(carro)}` : ''}` : null
 
   function trocarModo(novoModo: Modo) {
     if (modo === novoModo) return
@@ -80,7 +82,7 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
             setMensagem({ erro: true, texto: resultado.erro })
             return
           }
-          if (destino) window.location.replace(`/area-do-cliente/entrar?destino=${encodeURIComponent(destino)}`)
+          if (destinoUrl) window.location.replace(destinoUrl)
           else router.replace('/area-do-cliente')
           return
         }
@@ -95,12 +97,10 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
             : await signInWithEmailAndPassword(auth, email, senha)
           : await signInWithPopup(auth, new GoogleAuthProvider())
 
-        if (indicado && dados && codigoIndicacao) {
-          const registro = await registrarIndicadoPortal(await credencial.user.getIdToken(), codigoIndicacao, {
-            nome: String(dados.get('nome') ?? ''),
-            cpf: String(dados.get('cpf') ?? ''),
-            telefone: String(dados.get('telefone') ?? ''),
-          })
+        if (cadastro && dados) {
+          const pessoa = { nome: String(dados.get('nome') ?? ''), cpf: String(dados.get('cpf') ?? ''), telefone: String(dados.get('telefone') ?? '') }
+          const idToken = await credencial.user.getIdToken()
+          const registro = codigoIndicacao ? await registrarIndicadoPortal(idToken, codigoIndicacao, pessoa) : await registrarClientePortal(idToken, pessoa)
           if ('erro' in registro) {
             // Desfaz a conta criada para a pessoa poder corrigir os dados e tentar de novo.
             await credencial.user.delete().catch(() => {})
@@ -125,7 +125,7 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
           setMensagem({ erro: true, texto: resultado.erro })
           return
         }
-        if (destino) window.location.replace(`/area-do-cliente/entrar?destino=${encodeURIComponent(destino)}`)
+        if (destinoUrl) window.location.replace(destinoUrl)
         else router.replace('/area-do-cliente')
       } catch (erro) {
         setMensagem({ erro: true, texto: mensagemFirebase(erro) })
@@ -198,9 +198,9 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
       <p className={styles.instrucao}>
         {indicado
           ? 'Você foi indicado por um cliente Liberty. Crie sua conta, confirme o e-mail e entre para concluir.'
-          : cadastro ? 'Use o mesmo e-mail informado à Liberty para vincular seu cadastro.' : 'Entre com seu CPF e senha, com seu e-mail ou com sua conta Google.'}
+          : cadastro ? 'Crie sua conta em um minuto: informe seus dados, confirme o e-mail e já acesse a Área do Cliente e os investimentos.' : 'Entre com seu CPF e senha, com seu e-mail ou com sua conta Google.'}
       </p>
-      {!indicado && (
+      {!cadastro && (
         <>
           <button className={styles.google} type="button" disabled={pendente} onClick={() => autenticar()}>
             <GoogleIcon size={19} />
@@ -210,7 +210,7 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
         </>
       )}
       <form key={modo} method="post" onSubmit={enviar} className={styles.formulario}>
-        {indicado && (
+        {cadastro && (
           <>
             <label className={styles.rotulo}>
               Nome completo

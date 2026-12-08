@@ -20,8 +20,8 @@ export const descricaoResgate = (resgate: 'd30' | 'venda', prazoDias: number) =>
 /** Tempo em que o valor de um aporte não pago fica reservado na meta do carro. */
 export const RESERVA_MINUTOS = 120
 
-/** Link do anúncio: abre a Área do Cliente (com login) já no carro. */
-export const linkDoCarro = (base: string, id: string) => `${base.replace(/\/$/, '')}/area-do-cliente/investimentos?carro=${encodeURIComponent(id)}`
+/** Link do anúncio: leva ao login/cadastro e, depois, direto ao carro. */
+export const linkDoCarro = (base: string, id: string) => `${base.replace(/\/$/, '')}/area-do-cliente/entrar?destino=investimentos&carro=${encodeURIComponent(id)}`
 
 /** Investidor só vê o primeiro e o último caractere da placa (ABC1D23 → A•••••3). */
 export function mascararPlaca(placa?: string) {
