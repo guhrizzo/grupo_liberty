@@ -6,13 +6,14 @@ import { IconExternalLink, IconMapPin } from '@tabler/icons-react'
 import SelectCliente from '@/app/area-do-cliente/SelectCliente'
 import { formatCurrency, formatDate } from '@/utils/format'
 import {
-  ANDAMENTOS_POS_VENDA, SERVICOS_POS_VENDA, SITUACOES_POS_VENDA, nomeServico,
+  ANDAMENTOS_POS_VENDA, SITUACOES_POS_VENDA, nomeServico,
   pendentePosVenda, pagoPosVenda, servicosInclusos,
 } from '@/utils/pos-venda/modelo'
-import { PERIODICIDADES, planoDoServico, type PlanoCatalogo } from '@/utils/pos-venda/catalogo-modelo'
+import { PERIODICIDADES, type PlanoCatalogo } from '@/utils/pos-venda/catalogo-modelo'
 import type { carregarPosVendaCliente } from '@/utils/pos-venda/repositorio'
 import type { acompanharServicosAtivos } from '@/utils/pos-venda/servicos'
-import { aceitarServicoPosVenda, cancelarServicoPosVenda, solicitarServicoPosVenda } from './actions'
+import PacotesLiberty from './PacotesLiberty'
+import { aceitarServicoPosVenda, cancelarServicoPosVenda, conferirPagamentoPosVenda, contratarPacotePosVenda } from './actions'
 
 type Dados = Awaited<ReturnType<typeof carregarPosVendaCliente>>
 type Acompanhamentos = Record<string, Awaited<ReturnType<typeof acompanharServicosAtivos>>>
@@ -24,7 +25,7 @@ const statusFinanceiro = (status: string) => pagoPosVenda(status) ? 'Pago' : ({
 }[status] ?? 'Em conferência')
 const statusProcesso: Record<string, string> = { em_andamento: 'Em andamento', concluido: 'Concluído', pendente: 'Pendente', arquivado: 'Arquivado' }
 
-export default function PainelPosVendaCliente({ veiculos, contratos, acompanhamentos, catalogo }: {
+export default function PainelPosVendaCliente({ veiculos, contratos, acompanhamentos }: {
   veiculos: Omit<Dados['veiculos'][number], 'vinculo'>[]
   contratos: Dados['contratos']
   acompanhamentos: Acompanhamentos
@@ -35,14 +36,15 @@ export default function PainelPosVendaCliente({ veiculos, contratos, acompanhame
   const [pendente, iniciar] = useTransition()
   const veiculo = veiculos.find((v) => v.id === veiculoId)
   const doVeiculo = contratos.filter((c) => c.veiculoId === veiculoId)
-  const ocupados = new Set(doVeiculo.filter((c) => c.situacao !== 'cancelado').flatMap((c) => [...servicosInclusos(c.servico)]))
+  const ocupados = new Set(doVeiculo.filter((c) => c.situacao !== 'cancelado' && !c.mp?.aguardandoPagamento).flatMap((c) => [...servicosInclusos(c.servico)]))
   const andamento = acompanhamentos[veiculoId]
 
-  function executar(acao: () => Promise<{ erro?: string; mensagem?: string }>, sucesso: string) {
+  function executar(acao: () => Promise<{ erro?: string; mensagem?: string; url?: string }>, sucesso: string) {
     setMensagem(undefined)
     iniciar(async () => {
       try {
         const resultado = await acao()
+        if (resultado.url) { window.location.assign(resultado.url); return }
         setMensagem({ texto: resultado.erro ?? resultado.mensagem ?? sucesso, erro: !!resultado.erro })
       } catch {
         setMensagem({ texto: 'Não foi possível concluir. Confira a situação e tente novamente.', erro: true })
@@ -50,7 +52,12 @@ export default function PainelPosVendaCliente({ veiculos, contratos, acompanhame
     })
   }
 
-  if (!veiculo) return <p className={card}>Nenhum veículo comprado da Liberty está vinculado à sua conta.</p>
+  if (!veiculo) return (
+    <div className="space-y-5">
+      <p className={card}>Nenhum veículo comprado da Liberty está vinculado à sua conta.</p>
+      <PacotesLiberty pendente semVeiculo indisponiveis={new Set()} onContratar={() => {}} />
+    </div>
+  )
 
   return (
     <div className="space-y-7">
@@ -61,33 +68,8 @@ export default function PainelPosVendaCliente({ veiculos, contratos, acompanhame
         }} options={veiculos.map(({ id, nome, placa }) => ({ value: id, label: placa ? `${nome} · ${placa}` : nome }))} />
       </div>
       {mensagem && <p role={mensagem.erro ? 'alert' : 'status'} className={`text-sm ${mensagem.erro ? 'text-[var(--portal-erro)]' : 'text-[var(--portal-link)]'}`}>{mensagem.texto}</p>}
-      <section aria-labelledby="servicos-disponiveis">
-        <h2 id="servicos-disponiveis" className="mb-3 text-xl font-semibold">Serviços disponíveis</h2>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {SERVICOS_POS_VENDA.map(({ id, nome: nomePadrao, descricao: descricaoPadrao }) => {
-            const plano = planoDoServico(catalogo, id)
-            const nome = plano?.nome ?? nomePadrao
-            const descricao = plano?.descricao || descricaoPadrao
-            const fora = plano?.disponivel === false
-            const indisponivel = fora || servicosInclusos(id).some((servico) => ocupados.has(servico))
-            return (
-              <li className={`${card} flex flex-col items-start`} key={id}>
-                <h3 className="font-semibold">{nome}</h3>
-                <p className="mt-2 grow text-sm text-[var(--portal-secundario)]">{descricao}</p>
-                <p className="mt-3 text-sm font-semibold">
-                  {plano?.valorCentavos
-                    ? `${formatCurrency(plano.valorCentavos / 100)} ${PERIODICIDADES[plano.periodicidade].por}`
-                    : 'Valor informado na proposta'}
-                </p>
-                <button type="button" disabled={pendente || indisponivel} className={`${secundario} mt-4`}
-                  onClick={() => executar(() => solicitarServicoPosVenda(veiculoId, id), 'Solicitação registrada. A Liberty enviará a proposta pelo portal.')}>
-                  {fora ? 'Indisponível no momento' : indisponivel ? 'Já incluído em uma solicitação' : 'Solicitar proposta'}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      <PacotesLiberty pendente={pendente} semVeiculo={false} indisponiveis={ocupados}
+        onContratar={(pacote, modalidade, autoriza) => executar(() => contratarPacotePosVenda(veiculoId, pacote, modalidade, autoriza), 'Redirecionando para o pagamento…')} />
       {doVeiculo.length > 0 && (
         <section aria-labelledby="meus-servicos" className="space-y-3">
           <h2 id="meus-servicos" className="text-xl font-semibold">Minhas solicitações e contratos</h2>
@@ -102,12 +84,19 @@ export default function PainelPosVendaCliente({ veiculos, contratos, acompanhame
                 </div>
                 {proposta && (
                   <div className="space-y-2 text-sm">
-                    <p><strong>{formatCurrency(proposta.valorCentavos / 100)}</strong> {PERIODICIDADES[proposta.periodicidade ?? 'mensal'].por} via Pix · Primeiro vencimento {formatDate(proposta.vencimento)}</p>
-                    <details open={contrato.situacao === 'proposta' ? true : undefined}>
+                    <p><strong>{formatCurrency(proposta.valorCentavos / 100)}</strong> {contrato.mp ? (contrato.mp.modalidade === 'avista' ? 'à vista' : 'por mês, via Mercado Pago') : `${PERIODICIDADES[proposta.periodicidade ?? 'mensal'].por} via Pix · Primeiro vencimento ${formatDate(proposta.vencimento)}`}</p>
+                    {!contrato.mp && <details open={contrato.situacao === 'proposta' ? true : undefined}>
                       <summary className="cursor-pointer font-medium">Condições da contratação</summary>
                       <p className="mt-2 whitespace-pre-wrap break-words text-[var(--portal-secundario)]">{proposta.termos}</p>
                       {proposta.honorarios20 && <p className="mt-2 font-medium">Honorários de 20% quando aplicáveis, conforme as condições desta proposta.</p>}
-                    </details>
+                    </details>}
+                  </div>
+                )}
+                {contrato.mp?.aguardandoPagamento && (
+                  <div className="space-y-3 rounded-lg bg-[color-mix(in_srgb,var(--portal-link)_10%,transparent)] p-3 text-sm">
+                    <p>Aguardando a confirmação do pagamento no Mercado Pago. O serviço é ativado assim que for aprovado.</p>
+                    <button type="button" disabled={pendente} className={primario}
+                      onClick={() => executar(() => conferirPagamentoPosVenda(contrato.id), 'Pagamento conferido.')}>Conferir pagamento</button>
                   </div>
                 )}
                 {contrato.situacao === 'proposta' && proposta && (
@@ -139,12 +128,17 @@ export default function PainelPosVendaCliente({ veiculos, contratos, acompanhame
                   </details>
                 )}
                 <div className="flex flex-wrap gap-2">
+                  {contrato.situacao === 'ativo' && servicosInclusos(contrato.servico).some((x) => x === 'juridico' || x === 'quitacao') && (
+                    <Link href={`/area-do-cliente/pos-venda/acompanhar/${contrato.id}`} className={primario} prefetch={false}>
+                      Acompanhar meu pacote
+                    </Link>
+                  )}
                   {rastreamento && contrato.situacao === 'ativo' && (
                     <Link href={`/area-do-cliente/pos-venda/rastreamento/${contrato.id}`} className={secundario} prefetch={false}>
                       <IconMapPin aria-hidden size={17} /> Ver rastreamento
                     </Link>
                   )}
-                  {!['cancelado', 'ativando'].includes(contrato.situacao) && (
+                  {(contrato.situacao !== 'cancelado' && (contrato.situacao !== 'ativando' || !!contrato.mp)) && (
                     <button type="button" disabled={pendente} className={secundario} onClick={() => {
                       const confirmacao = contrato.situacao === 'ativo' || contrato.situacao === 'cancelando'
                         ? 'Cancelar o serviço? Isso interrompe novas mensalidades. Cobranças já emitidas seguem as condições contratadas.'

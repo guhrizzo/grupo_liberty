@@ -7,6 +7,9 @@ import { hojeSaoPaulo } from '@/utils/cobrancas/encargos'
 import { podeBaterPonto } from '@/constants/ponto'
 import { getMeuDia, pontoDigitalDisponivel } from './actions'
 import BaterPontoClient from './BaterPontoClient'
+import LembreteAlmoco from './LembreteAlmoco'
+import { PAUSAS_ALMOCO_MIN } from '@/utils/ponto/almoco'
+import { configPushAlmoco } from '@/utils/ponto/push-almoco'
 
 export const metadata = {
   title: 'Bater ponto | Liberty Car',
@@ -28,6 +31,7 @@ export default async function BaterPontoPage({
 
   const dia = await getMeuDia()
   const hoje = hojeSaoPaulo()
+  const push = PAUSAS_ALMOCO_MIN.has(user.email?.trim().toLowerCase() ?? '') && configPushAlmoco()
 
   return (
     <div className="mx-auto max-w-md space-y-6">
@@ -49,6 +53,7 @@ export default async function BaterPontoPage({
         digitalDisponivel={await pontoDigitalDisponivel()}
         nome={user.name ?? user.email ?? ''}
       />
+      {push && <LembreteAlmoco chave={push.publicKey} />}
     </div>
   )
 }

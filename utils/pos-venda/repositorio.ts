@@ -2,6 +2,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import { adminDb } from '@/utils/firebase/admin'
 import { clienteAutenticado } from '@/utils/portal/acesso'
+import { avisarCancelamento } from './avisos'
 import { servicosInclusos, type ContratoPosVenda, type MensalidadePosVenda, type ServicoPosVenda } from './modelo'
 import { chaveComprador, vendaPosVenda } from './vinculo'
 
@@ -9,7 +10,7 @@ export const contratosPosVenda = () => adminDb.collection('pos_venda_contratos')
 export const veiculosPosVenda = () => adminDb.collection('veiculos')
 const camposVenda = ['cpfCliente', 'terceiro', 'vendidoEm', 'vendidoRegistradoEm', 'marca', 'modelo', 'ano', 'placa'] as const
 
-const travaVenda = (veiculoId: string, vinculo: string) =>
+export const travaVenda = (veiculoId: string, vinculo: string) =>
   adminDb.collection('pos_venda_vendas').doc(createHash('sha256').update(`${veiculoId}:${vinculo}`).digest('hex'))
 
 export type ClientePosVenda = NonNullable<Awaited<ReturnType<typeof clienteAutenticado>>>
@@ -40,7 +41,8 @@ export async function registrarSolicitacao(cliente: ClientePosVenda, veiculoId: 
 
 export async function encerrarContratoPosVenda(id: string, documento?: string) {
   const ref = contratosPosVenda().doc(id)
-  return adminDb.runTransaction(async (tx) => {
+  let encerrado: ContratoPosVenda | null = null
+  const resultado = await adminDb.runTransaction(async (tx) => {
     const contrato = (await tx.get(ref)).data() as ContratoPosVenda | undefined
     if (!contrato || (documento && contrato.documento !== documento)) return false
     if (contrato.situacao === 'cancelado') return true
@@ -52,8 +54,12 @@ export async function encerrarContratoPosVenda(id: string, documento?: string) {
     }
     tx.set(trava, { reservas })
     tx.update(ref, { situacao: 'cancelado', canceladoEm: new Date().toISOString() })
+    // Só um serviço que chegou a ser contratado gera aviso de cancelamento (não uma solicitação desistida).
+    if (contrato.asaasId) encerrado = contrato
     return true
   })
+  if (encerrado) await avisarCancelamento(id, encerrado)
+  return resultado
 }
 
 async function mensalidades(id: string) {
@@ -100,6 +106,7 @@ export async function carregarPosVendaCliente(cliente: ClientePosVenda) {
         vencimento: contrato.proposta.vencimento, termos: contrato.proposta.termos,
         honorarios20: contrato.proposta.honorarios20, periodicidade: contrato.proposta.periodicidade ?? 'mensal',
       } : null,
+      mp: contrato.mp ? { modalidade: contrato.mp.modalidade, aguardandoPagamento: contrato.situacao === 'ativando' } : null,
       cobrancas,
     }))]
   }))
@@ -109,11 +116,20 @@ export async function carregarPosVendaCliente(cliente: ClientePosVenda) {
   }
 }
 
-async function detalhes(id: string) {
-  const [cobrancas, andamentos] = await Promise.all([mensalidades(id), andamentosRecentes(id)])
+async function detalhes(id: string, contrato: ContratoPosVenda) {
+  const { lerAcompanhamento, anexoPublico } = await import('./acompanhamento')
+  const [cobrancas, andamentos, acompanhamento] = await Promise.all([
+    mensalidades(id), andamentosRecentes(id),
+    contrato.situacao === 'ativo' ? lerAcompanhamento(id, contrato as ContratoPosVenda & Record<string, unknown>, 30) : null,
+  ])
   // Responsável: quem aparece no andamento mais recente que informou um nome.
   const responsavel = andamentos.find((a) => a.responsavel)?.responsavel ?? ''
-  return { cobrancas, andamentos, responsavel }
+  const acompanhamentoInterno = acompanhamento && {
+    ...acompanhamento,
+    movimentacoes: acompanhamento.movimentacoes.map((m) => ({ ...m, anexo: anexoPublico(m.anexo) })),
+    negociacoes: acompanhamento.negociacoes.map((n) => ({ ...n, anexo: anexoPublico(n.anexo) })),
+  }
+  return { cobrancas, andamentos, responsavel, acompanhamento: acompanhamentoInterno }
 }
 
 export async function carregarPosVendaInterno() {
@@ -136,14 +152,16 @@ export async function carregarPosVendaInterno() {
       servico: contrato.servico,
       situacao: contrato.situacao,
       proposta: contrato.proposta ?? null,
-      temAssinatura: !!contrato.asaasId,
+      temAssinatura: !!contrato.asaasId || !!contrato.mp,
+      mp: !!contrato.mp,
+      rastreadorInformado: contrato.proposta?.rastreador ?? '',
       veiculo: atual ? venda.nome : 'Venda alterada ou indisponível',
       comprador: atual ? venda.comprador : 'Vínculo em revisão',
       atual,
       // Chave do cliente sem expor o CPF ao navegador.
       clienteChave: chaveComprador(contrato.documento) ?? doc.id,
       criadoEm: contrato.criadoEm,
-      ...(await detalhes(doc.id)),
+      ...(await detalhes(doc.id, contrato)),
     }
   }))
   const contratados = new Set(contratos.filter((c) => c.atual && c.situacao === 'ativo').map((c) => c.veiculoId))

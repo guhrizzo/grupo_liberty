@@ -58,6 +58,8 @@ export interface ContratoPosVenda {
   aceite?: { propostaId: string; em: string; rastreamento?: boolean }
   asaasId?: string
   asaasCliente?: string
+  /** Contratação direta pelo Mercado Pago (sem proposta da equipe nem Asaas). */
+  mp?: { modalidade: 'mensal' | 'avista'; valorCentavos: number; preapprovalId?: string; preferenceId?: string; initPoint?: string }
 }
 
 export interface MensalidadePosVenda {

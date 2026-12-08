@@ -15,7 +15,8 @@ import {
   type FiltrosGestao, type StatusGestao,
 } from '@/utils/pos-venda/gestao'
 import { AtendimentosRecentes, Oportunidades, ReceitaRecorrente, VencimentosERenovacoes } from './GestaoPosVenda'
-import { acaoFinanceiraPosVenda, prepararPropostaPosVenda, publicarAndamentoPosVenda } from './actions'
+import AcompanhamentoAdmin from './AcompanhamentoAdmin'
+import { acaoFinanceiraPosVenda, definirRastreadorPosVenda, prepararPropostaPosVenda, publicarAndamentoPosVenda } from './actions'
 
 type Dados = Awaited<ReturnType<typeof carregarPosVendaInterno>>
 type Linha = Dados['contratos'][number]
@@ -221,6 +222,10 @@ function Registro({ contrato, plano, podeFinanceiro, podeJuridico, podeNegociar,
           </form>
         </details>
       )}
+      {contrato.situacao === 'ativo' && contrato.atual && contrato.acompanhamento && (
+        <AcompanhamentoAdmin id={contrato.id} dados={contrato.acompanhamento}
+          juridico={podeJuridico && inclusos.includes('juridico')} quitacao={podeNegociar && inclusos.includes('quitacao')} />
+      )}
       {contrato.cobrancas.length > 0 && (
         <details>
           <summary className="cursor-pointer font-medium">Mensalidades</summary>
@@ -234,9 +239,20 @@ function Registro({ contrato, plano, podeFinanceiro, podeJuridico, podeNegociar,
           Consultar rastreamento autorizado
         </Link>
       )}
+      {contrato.mp && podeRastrear && inclusos.includes('rastreamento') && contrato.situacao !== 'cancelado' && (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(evento) => {
+          evento.preventDefault()
+          const rastreador = String(new FormData(evento.currentTarget).get('rastreador') ?? '')
+          executar(() => definirRastreadorPosVenda(contrato.id, rastreador), 'Rastreador vinculado.')
+        }}>
+          <Input name="rastreador" label="Identificador do rastreador (Mercado Pago)" required maxLength={128}
+            placeholder="Ex.: identificador do dispositivo vinculado à placa" defaultValue={contrato.rastreadorInformado} />
+          <Button type="submit" size="sm" variant="secondary" disabled={pendente}>Salvar rastreador</Button>
+        </form>
+      )}
       {podeFinanceiro && (
         <div className="flex flex-wrap gap-2">
-          {['aceito', 'ativando'].includes(contrato.situacao) && (
+          {['aceito', 'ativando'].includes(contrato.situacao) && !contrato.mp && (
             <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={() => executar(() => acaoFinanceiraPosVenda(contrato.id, 'ativar'), 'Ativação confirmada.')}>Conferir ativação</Button>
           )}
           {contrato.temAssinatura && (

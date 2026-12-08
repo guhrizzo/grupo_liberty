@@ -3,11 +3,16 @@ import { carregarPosVendaCliente, clienteComPosVenda } from '@/utils/pos-venda/r
 import { acompanharServicosAtivos } from '@/utils/pos-venda/servicos'
 import { servicosInclusos } from '@/utils/pos-venda/modelo'
 import { carregarCatalogo } from '@/utils/pos-venda/catalogo'
+import { sincronizarContratoMP } from '@/utils/pos-venda/mercadopago'
+import { idPosVendaValido } from '@/utils/pos-venda/modelo'
 import PainelPosVendaCliente from './PainelPosVendaCliente'
 
-export default async function PosVendaClientePage() {
+export default async function PosVendaClientePage({ searchParams }: { searchParams: Promise<{ contrato?: string }> }) {
   const cliente = await clienteComPosVenda()
   if (!cliente) notFound()
+  // Volta do checkout do Mercado Pago: confere o pagamento antes de montar a tela.
+  const { contrato: retorno } = await searchParams
+  if (retorno && idPosVendaValido(retorno)) await sincronizarContratoMP(retorno, cliente.documento).catch(() => null)
   const [{ veiculos, contratos }, catalogo] = await Promise.all([carregarPosVendaCliente(cliente), carregarCatalogo()])
   const acompanhamentos = Object.fromEntries(await Promise.all(veiculos.flatMap((veiculo) => {
     const ativos = contratos.filter((contrato) => contrato.veiculoId === veiculo.id && contrato.situacao === 'ativo' &&
@@ -17,10 +22,10 @@ export default async function PosVendaClientePage() {
   })))
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-5 py-9 sm:px-8 sm:py-14">
+    <main className="mx-auto w-full max-w-6xl space-y-6 px-5 py-9 sm:px-8 sm:py-14">
       <header>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pós-venda Liberty</h1>
-        <p className="mt-2 text-[var(--portal-secundario)]">Consulte serviços, propostas e mensalidades dos veículos que você comprou da Liberty.</p>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pacotes e serviços</h1>
+        <p className="mt-2 text-[var(--portal-secundario)]">Conheça os pacotes Liberty Car e consulte serviços, propostas e mensalidades dos seus veículos.</p>
       </header>
       <PainelPosVendaCliente veiculos={veiculos.map(({ id, nome, placa }) => ({ id, nome, placa }))} contratos={contratos} acompanhamentos={acompanhamentos} catalogo={catalogo} />
     </main>

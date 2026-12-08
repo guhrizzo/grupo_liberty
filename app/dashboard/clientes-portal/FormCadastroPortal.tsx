@@ -38,7 +38,11 @@ function EditarCliente({ cliente: inicial }: { cliente: DadosCliente }) {
       </label>
       <label className="block space-y-1 text-sm font-medium">
         <span>E-mail de acesso ao portal</span>
-        <input name="email" type="email" defaultValue={cliente.email} required maxLength={254} className={campo} />
+        <input name="email" type="email" defaultValue={cliente.email} required maxLength={254} placeholder="Ex.: cliente@exemplo.com" className={campo} />
+      </label>
+      <label className="block space-y-1 text-sm font-medium">
+        <span>Celular do titular (código SMS do primeiro acesso)</span>
+        <input name="telefone" type="tel" defaultValue={cliente.telefone} maxLength={20} placeholder="Ex.: (14) 99999-9999" className={campo} />
       </label>
       <fieldset className="space-y-3">
         <legend className="mb-2 text-sm font-semibold">Módulos exibidos no portal</legend>

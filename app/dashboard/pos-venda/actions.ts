@@ -1,12 +1,14 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { cancelarContratoMP, contratoEhMP, sincronizarContratoMP } from '@/utils/pos-venda/mercadopago'
 import { FieldValue } from 'firebase-admin/firestore'
 import { Resend } from 'resend'
 import { adminDb } from '@/utils/firebase/admin'
 import { assertPageAccess, hasPageAccess } from '@/utils/permissions'
 import { parseMoney } from '@/utils/masks'
 import { clientesPortal, tokenPortal, type CadastroPortal } from '@/utils/portal/acesso'
+import { avisarAndamento } from '@/utils/pos-venda/avisos'
 import { ativarPosVenda, cancelarPosVenda, sincronizarMensalidadesPosVenda } from '@/utils/pos-venda/cobranca'
 import { ANDAMENTOS_POS_VENDA, hojePosVenda, idPosVendaValido, servicosInclusos, type ContratoPosVenda, type PropostaPosVenda } from '@/utils/pos-venda/modelo'
 import { contratosPosVenda, veiculosPosVenda } from '@/utils/pos-venda/repositorio'
@@ -70,10 +72,27 @@ export async function prepararPropostaPosVenda(id: string, form: FormData) {
   }
 }
 
+/** Contratos do Mercado Pago de rastreamento nascem sem rastreador: a equipe informa o identificador depois. */
+export async function definirRastreadorPosVenda(id: string, rastreador: string) {
+  const usuario = await assertPageAccess('pos_venda')
+  if (!hasPageAccess(usuario, 'veiculos') || !idPosVendaValido(id) || !idPosVendaValido(rastreador.trim())) return { erro: 'Informe um identificador válido.' }
+  const ref = contratosPosVenda().doc(id)
+  const contrato = (await ref.get()).data() as ContratoPosVenda | undefined
+  if (!contrato?.mp || !contrato.proposta || !servicosInclusos(contrato.servico).includes('rastreamento')) return { erro: 'Contrato indisponível.' }
+  await ref.update({ 'proposta.rastreador': rastreador.trim() })
+  atualizarPaginas()
+  return { sucesso: true }
+}
+
 export async function acaoFinanceiraPosVenda(id: string, acao: string) {
   const usuario = await assertPageAccess('pos_venda')
   if (!hasPageAccess(usuario, 'financeiro') || !idPosVendaValido(id)) return { erro: 'Ação indisponível.' }
   try {
+    if (await contratoEhMP(id)) {
+      if (acao === 'cancelar') return await cancelarContratoMP(id)
+      if (acao === 'sincronizar') return await sincronizarContratoMP(id)
+      return { erro: 'Contrato do Mercado Pago: a ativação acontece sozinha quando o pagamento é confirmado.' }
+    }
     if (acao === 'ativar') return await ativarPosVenda(id)
     if (acao === 'cancelar') return await cancelarPosVenda(id)
     if (acao === 'sincronizar') {
@@ -117,7 +136,11 @@ export async function publicarAndamentoPosVenda(id: string, form: FormData) {
     if (!contrato) return { erro: 'O serviço ou o vínculo da venda não está ativo.' }
     atualizarPaginas()
     const apiKey = process.env.RESEND_API_KEY
-    if (!['restricao', 'busca_apreensao'].includes(categoria.id)) return { sucesso: true }
+    if (!['restricao', 'busca_apreensao'].includes(categoria.id)) {
+      // Demais movimentações e retornos de negociação avisam pelo e-mail da fila (os alertas graves seguem abaixo).
+      await avisarAndamento(evento.id, contrato, categoria.id)
+      return { sucesso: true }
+    }
     if (!apiKey) return { sucesso: true, aviso: 'Alerta publicado no portal. O envio por e-mail está indisponível.' }
     try {
       const cadastro = (await clientesPortal().doc(contrato.documento).get()).get('portal') as CadastroPortal | undefined

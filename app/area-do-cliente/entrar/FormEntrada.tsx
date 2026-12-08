@@ -1,41 +1,21 @@
 'use client'
 
 import { useState, useTransition, type FormEvent } from 'react'
-import { getApps, initializeApp } from 'firebase/app'
 import { useRouter } from 'next/navigation'
 import {
-  browserPopupRedirectResolver,
-  connectAuthEmulator,
   createUserWithEmailAndPassword,
-  getAuth,
   GoogleAuthProvider,
-  initializeAuth,
-  inMemoryPersistence,
   sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
 } from 'firebase/auth'
-import { IconArrowRight, IconEye, IconEyeOff, IconLock, IconMail } from '@tabler/icons-react'
+import { IconArrowRight, IconEye, IconEyeOff, IconId, IconLock, IconMail } from '@tabler/icons-react'
 import GoogleIcon from '@/app/components/GoogleIcon'
-import { app } from '@/utils/firebase/client'
-import { entrarPortal, registrarIndicadoPortal, solicitarRedefinicaoPortal } from '../actions'
+import { entrarPortal, entrarPortalComDocumento, registrarIndicadoPortal, solicitarRedefinicaoPortal } from '../actions'
+import { authPortal } from './authPortal'
+import PrimeiroAcesso from './PrimeiroAcesso'
 import styles from './entrada.module.css'
-
-const appPortal = 'liberty-portal'
-
-function authPortal() {
-  const existente = getApps().find(({ name }) => name === appPortal)
-  if (existente) return getAuth(existente)
-  const auth = initializeAuth(initializeApp(app.options, appPortal), {
-    persistence: inMemoryPersistence,
-    popupRedirectResolver: browserPopupRedirectResolver,
-  })
-  if (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_LIBERTY_PORTAL_EMULATOR === '1') {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099')
-  }
-  return auth
-}
 
 type Modo = 'entrar' | 'cadastro'
 
@@ -68,6 +48,7 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
   const router = useRouter()
   const [modo, setModo] = useState<Modo>(codigoIndicacao ? 'cadastro' : 'entrar')
   const [recuperando, setRecuperando] = useState(false)
+  const [primeiroAcesso, setPrimeiroAcesso] = useState(false)
   const [email, setEmail] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [mensagem, setMensagem] = useState<{ texto: string; erro: boolean } | null>(null)
@@ -79,6 +60,7 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
   function trocarModo(novoModo: Modo) {
     if (modo === novoModo) return
     setModo(novoModo)
+    if (!email.includes('@')) setEmail('')
     setMostrarSenha(false)
     setMensagem(null)
   }
@@ -91,6 +73,17 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
       try {
         const email = String(dados?.get('email') ?? '').trim()
         const senha = String(dados?.get('senha') ?? '')
+        // No login, o campo aceita CPF/CNPJ (ou e-mail). Documento entra pelo servidor, sem expor o e-mail do cadastro.
+        if (dados && !cadastro && !email.includes('@')) {
+          const resultado = await entrarPortalComDocumento(email, senha)
+          if (resultado.erro) {
+            setMensagem({ erro: true, texto: resultado.erro })
+            return
+          }
+          if (destino) window.location.replace(`/area-do-cliente/entrar?destino=${encodeURIComponent(destino)}`)
+          else router.replace('/area-do-cliente')
+          return
+        }
         if (dados && cadastro && senha !== dados.get('confirmacao')) {
           setMensagem({ erro: true, texto: 'As senhas precisam ser iguais.' })
           return
@@ -161,6 +154,18 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
     })
   }
 
+  if (primeiroAcesso) {
+    return (
+      <PrimeiroAcesso aoVoltar={() => setPrimeiroAcesso(false)} aoEntrar={(emailNovo, senhaNova) => {
+        setPrimeiroAcesso(false)
+        const dados = new FormData()
+        dados.set('email', emailNovo)
+        dados.set('senha', senhaNova)
+        autenticar(dados)
+      }} />
+    )
+  }
+
   if (recuperando) {
     return (
       <>
@@ -193,7 +198,7 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
       <p className={styles.instrucao}>
         {indicado
           ? 'Você foi indicado por um cliente Liberty. Crie sua conta, confirme o e-mail e entre para concluir.'
-          : cadastro ? 'Use o mesmo e-mail informado à Liberty para vincular seu cadastro.' : 'Entre com seu e-mail e senha ou com sua conta Google.'}
+          : cadastro ? 'Use o mesmo e-mail informado à Liberty para vincular seu cadastro.' : 'Entre com seu CPF e senha, com seu e-mail ou com sua conta Google.'}
       </p>
       {!indicado && (
         <>
@@ -222,10 +227,12 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
           </>
         )}
         <label className={styles.rotulo}>
-          E-mail
+          {cadastro ? 'E-mail' : 'CPF ou e-mail'}
           <span className={styles.campoEmail}>
-            <IconMail aria-hidden size={20} stroke={1.7} />
-            <input name="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" maxLength={254} placeholder="voce@exemplo.com" className={styles.campo} />
+            {cadastro ? <IconMail aria-hidden size={20} stroke={1.7} /> : <IconId aria-hidden size={20} stroke={1.7} />}
+            <input name="email" type={cadastro ? 'email' : 'text'} required value={email} onChange={(event) => setEmail(event.target.value)}
+              autoComplete={cadastro ? 'email' : 'username'} inputMode={cadastro ? 'email' : 'text'} maxLength={254}
+              placeholder={cadastro ? 'voce@exemplo.com' : 'Ex.: 000.000.000-00 ou voce@exemplo.com'} className={styles.campo} />
           </span>
         </label>
         <label className={styles.rotulo} htmlFor="senha-portal">Senha</label>
@@ -239,9 +246,17 @@ export default function FormEntrada({ destino, codigoIndicacao }: { destino?: st
         {!cadastro && (
           <button type="button" className={styles.reenviar} disabled={pendente} onClick={() => {
             setRecuperando(true)
+            if (!email.includes('@')) setEmail('')
             setMostrarSenha(false)
             setMensagem(null)
           }}>Esqueci minha senha</button>
+        )}
+        {!cadastro && (
+          <button type="button" className={styles.reenviar} disabled={pendente} onClick={() => {
+            setPrimeiroAcesso(true)
+            setMostrarSenha(false)
+            setMensagem(null)
+          }}>Primeiro acesso? Entre com CPF e celular</button>
         )}
         {cadastro && (
           <label className={styles.rotulo}>

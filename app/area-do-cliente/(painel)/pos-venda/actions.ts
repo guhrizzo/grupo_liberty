@@ -8,6 +8,8 @@ import { planoDoServico } from '@/utils/pos-venda/catalogo-modelo'
 import { hojePosVenda, idPosVendaValido, servicoValido, servicosInclusos, type ContratoPosVenda } from '@/utils/pos-venda/modelo'
 import { clienteComPosVenda, contratosPosVenda, registrarSolicitacao, veiculosPosVenda } from '@/utils/pos-venda/repositorio'
 import { vendaPosVenda } from '@/utils/pos-venda/vinculo'
+import { cancelarContratoMP, contratarPacote, contratoEhMP, sincronizarContratoMP } from '@/utils/pos-venda/mercadopago'
+import { modalidadeValida, pacoteValido } from '@/utils/pos-venda/pacotes'
 
 function atualizarPaginas() {
   revalidatePath('/area-do-cliente/pos-venda')
@@ -60,7 +62,30 @@ export async function aceitarServicoPosVenda(id: string, propostaId: string, ace
 export async function cancelarServicoPosVenda(id: string) {
   const cliente = await clienteComPosVenda()
   if (!cliente || !idPosVendaValido(id)) return { erro: 'Contrato indisponível.' }
-  const resultado = await cancelarPosVenda(id, cliente.documento)
+  const resultado = (await contratoEhMP(id)) ? await cancelarContratoMP(id, cliente.documento) : await cancelarPosVenda(id, cliente.documento)
   atualizarPaginas()
   return resultado
+}
+
+/** Compra direta: cria o contrato aguardando pagamento e devolve o link do Mercado Pago. */
+export async function contratarPacotePosVenda(veiculoId: string, pacote: string, modalidade: string, autorizaRastreamento: boolean) {
+  const cliente = await clienteComPosVenda()
+  if (!cliente || !idPosVendaValido(veiculoId) || !pacoteValido(pacote) || !modalidadeValida(modalidade)) return { erro: 'Contratação inválida.' }
+  if (planoDoServico(await carregarCatalogo(), pacote === 'seguranca' ? 'juridico' : pacote)?.disponivel === false) return { erro: 'Este serviço não está disponível no momento.' }
+  const resposta = await contratarPacote(cliente, veiculoId, pacote, modalidade, autorizaRastreamento === true)
+  atualizarPaginas()
+  return resposta
+}
+
+/** Confere o pagamento no Mercado Pago (volta do checkout ou botão "Conferir pagamento"). */
+export async function conferirPagamentoPosVenda(id: string) {
+  const cliente = await clienteComPosVenda()
+  if (!cliente || !idPosVendaValido(id)) return { erro: 'Contrato indisponível.' }
+  try {
+    const resposta = await sincronizarContratoMP(id, cliente.documento)
+    atualizarPaginas()
+    return resposta
+  } catch {
+    return { erro: 'Não foi possível conferir agora. Tente novamente em instantes.' }
+  }
 }

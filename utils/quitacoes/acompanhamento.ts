@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { adminDb } from '@/utils/firebase/admin'
 import { TIPOS_ANEXO, type TipoAnexo } from '@/app/dashboard/quitacoes/types'
 import { ETAPA_INICIAL, etapaNotificavel, etapaTemQuitacao, etapaValida, type EtapaConfig, type EtapaQuitacao, type EventoQuitacao } from './etapas'
+import { convidarParaIndicar } from '@/utils/indicacoes/avisos'
 import { compraQuitacao, documentoQuitacao } from './vinculo'
 
 export const FILA_QUITACAO = 'quitacao_notificacoes'
@@ -55,10 +56,10 @@ export async function atualizarAcompanhamento(
   const veiculoRef = adminDb.collection('veiculos').doc(veiculoId)
   const fichaRef = fichaQuitacao(veiculoId)
   const avisoRef = adminDb.collection(FILA_QUITACAO).doc(randomUUID())
-  return adminDb.runTransaction(async (tx) => {
+  const resultado = await adminDb.runTransaction(async (tx) => {
     const [veiculo, ficha] = await tx.getAll(veiculoRef, fichaRef)
     const compra = compraQuitacao(veiculo.data())
-    if (!compra) return { vinculado: false as const, aviso: null }
+    if (!compra) return { vinculado: false as const, aviso: null, convite: null }
     if (publicacao && publicacao.vinculo !== compra.vinculo) throw new Error('A aquisição mudou.')
     const atual = acompanhamentoQuitacao(compra, ficha.data())
     // "Marcar como quitado" não pode fazer uma operação já encerrada voltar atrás.
@@ -109,6 +110,10 @@ export async function atualizarAcompanhamento(
     }, { mergeFields: ['atualizadoEm', 'atualizadoPorUid', 'quitado', 'quitadoEm', 'portalAcompanhamento'] })
 
     if (aviso) tx.create(avisoRef, { veiculoId, vinculo: compra.vinculo, etapa, criadoEm: em, situacao: 'pendente' })
-    return { vinculado: true as const, aviso: aviso ? avisoRef.id : null }
+    // Operação concluída: convida o cliente a indicar a Liberty (uma vez por veículo).
+    const convite = mudouEtapa && etapa === 'finalizado' ? compra.documento : null
+    return { vinculado: true as const, aviso: aviso ? avisoRef.id : null, convite }
   })
+  if (resultado.convite) await convidarParaIndicar(`quitacao-${veiculoId}`, resultado.convite)
+  return { vinculado: resultado.vinculado, aviso: resultado.aviso }
 }

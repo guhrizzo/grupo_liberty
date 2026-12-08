@@ -4,12 +4,14 @@ import { adminDb } from '@/utils/firebase/admin'
 import { assertPageAccess } from '@/utils/permissions'
 import { formatosDocumento, normalizarDocumento } from '@/utils/portal/documento'
 import { chaveHash, chavesPortal, clientesPortal, tokenPortal, type CadastroPortal } from '@/utils/portal/acesso'
+import { normalizarTelefone } from '@/utils/portal/telefone'
 import { modulosPortal, normalizarEmail, type ModuloPortal } from '@/utils/portal/modelo'
 
 export interface DadosCliente {
   documento: string
   nome: string
   email: string
+  telefone: string
   ativo: boolean
   modulos: ModuloPortal[]
 }
@@ -40,6 +42,7 @@ export async function buscarClientePortal(_estado: EstadoCadastro, form: FormDat
       nome: String(cliente.get('contratante.nome') || contrato?.get('clienteNome') || cobranca?.get('clienteNome') || ''),
       email: portal?.email || normalizarEmail(cliente.get('contratante.email')) ||
         normalizarEmail(contrato?.get('clienteEmail')) || normalizarEmail(cobranca?.get('clienteEmail')),
+      telefone: normalizarTelefone(cliente.get('contratante.telefone')),
       ativo: portal?.ativo ?? false,
       modulos: portal?.modulos ?? [],
     },
@@ -52,6 +55,9 @@ export async function salvarClientePortal(_estado: EstadoCadastro, form: FormDat
   const email = normalizarEmail(form.get('email'))
   const nome = String(form.get('nome') ?? '').trim()
   const ativo = form.get('ativo') === 'on'
+  const telefoneInformado = String(form.get('telefone') ?? '').trim()
+  const telefone = normalizarTelefone(telefoneInformado)
+  if (telefoneInformado && !telefone) return { erro: 'Informe um celular válido com DDD, ou deixe em branco.' }
 
   if (!documento || !email || !nome || nome.length > 120) return { erro: 'Informe documento, nome e e-mail válidos.' }
   if (form.get('confirmado') !== 'on') return { erro: 'Confirme o vínculo entre o e-mail e o titular.' }
@@ -76,7 +82,7 @@ export async function salvarClientePortal(_estado: EstadoCadastro, form: FormDat
       if (!mesmoAcesso) tx.set(acessoRef, { documento, versao })
 
       tx.set(clienteRef, {
-        contratante: { nome, ...(clienteDoc.exists ? {} : { cpf: documento, email }) },
+        contratante: { nome, ...(telefone ? { telefone } : {}), ...(clienteDoc.exists ? {} : { cpf: documento, email }) },
         portal: { email, ativo, versao, modulos, atualizadoPorUid: usuario.uid, atualizadoEm: new Date().toISOString() },
       }, { merge: true })
       return true
@@ -85,7 +91,7 @@ export async function salvarClientePortal(_estado: EstadoCadastro, form: FormDat
     if (!salvo) return { erro: 'Já existe um cadastro do portal com este e-mail.' }
     return {
       sucesso: ativo ? 'Cadastro salvo e acesso liberado.' : 'Cadastro salvo com acesso desativado.',
-      cliente: { documento, nome, email, ativo, modulos },
+      cliente: { documento, nome, email, telefone, ativo, modulos },
     }
   } catch {
     return { erro: 'Não foi possível salvar o cadastro. Tente novamente.' }

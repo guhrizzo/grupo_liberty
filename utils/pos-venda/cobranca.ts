@@ -6,6 +6,7 @@ import {
 } from '@/utils/asaas/client'
 import { clientesPortal, type CadastroPortal } from '@/utils/portal/acesso'
 import { PERIODICIDADES } from './catalogo-modelo'
+import { avisarCancelamento, avisarCobranca, avisarContratacao } from './avisos'
 import { contratosPosVenda, encerrarContratoPosVenda, veiculosPosVenda } from './repositorio'
 import { hojePosVenda, idPosVendaValido, nomeServico, pagoPosVenda, type ContratoPosVenda } from './modelo'
 import { vendaPosVenda } from './vinculo'
@@ -33,6 +34,7 @@ async function gravarMensalidade(id: string, contrato: ContratoPosVenda, pagamen
     !/^\d{4}-\d{2}-\d{2}$/.test(pagamento.dueDate)) return
 
   const mensalidade = contratosPosVenda().doc(id).collection('mensalidades').doc(pagamento.id)
+  const statusAnterior = (await mensalidade.get()).get('status') as string | undefined
   const transacao = adminDb.collection('transacoes').doc(`pos_venda_${pagamento.id}`)
   const status = pagamento.deleted ? 'DELETED' : pagamento.status
   const agora = new Date().toISOString()
@@ -52,6 +54,13 @@ async function gravarMensalidade(id: string, contrato: ContratoPosVenda, pagamen
     batch.delete(transacao)
   }
   await batch.commit()
+  // Avisa só quando o status mudou, para a conciliação periódica não repetir e-mails.
+  if (statusAnterior !== status) {
+    await avisarCobranca(id, contrato, {
+      id: pagamento.id, vencimento: pagamento.dueDate, valor: pagamento.value, status,
+      dataPagamento: pagamento.clientPaymentDate || pagamento.paymentDate,
+    })
+  }
 }
 
 export async function sincronizarMensalidadesPosVenda(id: string, contrato: ContratoPosVenda) {
@@ -80,7 +89,7 @@ export async function ativarPosVenda(id: string) {
   const ref = contratosPosVenda().doc(id)
   const dados = await adminDb.runTransaction(async (tx) => {
     const contrato = (await tx.get(ref)).data() as ContratoPosVenda | undefined
-    if (!contrato?.proposta || contrato.aceite?.propostaId !== contrato.proposta.id ||
+    if (!contrato?.proposta || contrato.mp || contrato.aceite?.propostaId !== contrato.proposta.id ||
       !['aceito', 'ativando'].includes(contrato.situacao)) return null
     const venda = vendaPosVenda((await tx.get(veiculosPosVenda().doc(contrato.veiculoId))).data())
     if (venda?.vinculo !== contrato.vinculo) return null
@@ -131,6 +140,7 @@ export async function ativarPosVenda(id: string) {
     await sincronizarMensalidadesPosVenda(id, { ...contrato, asaasId: assinatura.id, asaasCliente: assinatura.customer }).catch(() => {
       console.warn('[pos-venda] Conciliação inicial pendente.')
     })
+    await avisarContratacao(id, contrato)
     return { sucesso: true }
   } catch (erro) {
     const rejeicaoDefinitiva = erro instanceof AsaasError && [400, 401, 403, 422].includes(erro.status)

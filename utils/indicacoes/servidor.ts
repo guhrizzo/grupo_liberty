@@ -9,6 +9,9 @@ import { compraQuitacao } from '@/utils/quitacoes/vinculo'
 import { vendaPosVenda } from '@/utils/pos-venda/vinculo'
 import { gerarIndicadores, type OperacaoIndicada } from './indicadores'
 import {
+  avisarIndicacaoConvertida, avisarIndicacaoRecusada, avisarIndicacaoRegistrada, avisarRecompensaLiberada, avisarRecompensaPaga,
+} from './avisos'
+import {
   CONFIG_PADRAO, codigoIndicacaoValido, gerarCodigoIndicacao, normalizarConfig, transicaoRecompensa, valorRecompensa,
   type AcaoRecompensa, type ConfigIndicacoes, type EventoAuditoria, type LinhaRecompensa, type StatusIndicacao, type StatusRecompensa,
 } from './modelo'
@@ -139,7 +142,7 @@ export async function registrarIndicado(dados: DadosIndicado): Promise<Resultado
   const clienteRef = clientesPortal().doc(cpf)
   const acessoRef = chavesPortal().doc(chaveHash(email))
 
-  return adminDb.runTransaction(async (tx): Promise<ResultadoRegistro> => {
+  const resultado = await adminDb.runTransaction(async (tx): Promise<ResultadoRegistro> => {
     const [indicacao, lock, cliente, acesso] = await tx.getAll(indicacaoRef, telefoneLock, clienteRef, acessoRef)
     if (indicacao.exists || lock.exists) return { erro: 'Este cadastro já foi indicado anteriormente.' }
 
@@ -172,6 +175,8 @@ export async function registrarIndicado(dados: DadosIndicado): Promise<Resultado
     } satisfies Indicacao)
     return { status }
   })
+  if (!('erro' in resultado)) await avisarIndicacaoRegistrada(indicacaoRef.id, indicadorDocumento, nome)
+  return resultado
 }
 
 /** Primeiro acesso do indicado à Área do Cliente: converte a indicação e gera a recompensa (uma só por indicação). */
@@ -192,10 +197,12 @@ export async function converterPorLogin(idToken: string) {
 
 export async function converterIndicacao(indicacaoId: string, por: string) {
   const config = await carregarConfigIndicacoes()
-  return adminDb.runTransaction(async (tx) => {
+  let indicador = ''
+  const resultado = await adminDb.runTransaction(async (tx) => {
     const ref = indicacoesRef().doc(indicacaoId)
     const indicacao = (await tx.get(ref)).data() as Indicacao | undefined
     if (!indicacao || indicacao.status !== 'cadastrado') return null
+    indicador = indicacao.indicadorDocumento
 
     const em = agora()
     if (indicacao.validaAte && indicacao.validaAte < em) {
@@ -227,6 +234,11 @@ export async function converterIndicacao(indicacaoId: string, por: string) {
     })
     return { status: 'convertida' as const, valor: faixa.valor, ordem }
   })
+  if (resultado?.status === 'convertida') {
+    await avisarIndicacaoConvertida(indicacaoId, indicador, resultado.valor, resultado.ordem)
+    if (config.liberacaoAutomatica) await avisarRecompensaLiberada(indicacaoId, indicador, resultado.valor)
+  }
+  return resultado
 }
 
 /** Indicações e recompensas de um cliente indicador, sem dados pessoais além do primeiro nome. */
@@ -304,15 +316,18 @@ export async function listarTodasIndicacoes(podeVerResultado: boolean) {
 /** Decisão da equipe sobre uma indicação em revisão (conflito de atribuição). */
 export async function revisarIndicacao(id: string, decisao: 'aprovar' | 'recusar', uid: string) {
   const ref = indicacoesRef().doc(id)
+  let indicador = ''
   const novoStatus = await adminDb.runTransaction(async (tx) => {
     const indicacao = (await tx.get(ref)).data() as Indicacao | undefined
     if (!indicacao || indicacao.status !== 'em_revisao') return null
+    indicador = indicacao.indicadorDocumento
     const em = agora()
     const status: StatusIndicacao = decisao === 'aprovar' ? 'cadastrado' : 'recusada'
     tx.update(ref, { status, historico: [...indicacao.historico, { em, por: `admin:${uid}`, acao: decisao === 'aprovar' ? 'revisao_aprovada' : 'revisao_recusada' }] })
     return status
   })
   if (novoStatus === 'cadastrado') await converterIndicacao(id, `admin:${uid}`)
+  if (novoStatus === 'recusada') await avisarIndicacaoRecusada(id, indicador)
   return novoStatus
 }
 
@@ -340,7 +355,7 @@ export type DadosPagamento = { pagaEm: string; comprovantePath: string | null }
 /** Liberar, pagar ou cancelar uma recompensa. Só segue pelas transições permitidas e sempre deixa registro de auditoria. */
 export async function mudarRecompensa(id: string, acao: AcaoRecompensa, uid: string, extra?: { pagamento?: DadosPagamento; motivo?: string }) {
   const ref = recompensasRef().doc(id)
-  return adminDb.runTransaction(async (tx) => {
+  const resultado = await adminDb.runTransaction(async (tx) => {
     const r = (await tx.get(ref)).data() as Recompensa | undefined
     if (!r) return { erro: 'Recompensa não encontrada.' as const }
     const novo = transicaoRecompensa(r.status, acao)
@@ -358,8 +373,13 @@ export async function mudarRecompensa(id: string, acao: AcaoRecompensa, uid: str
       ...(acao === 'pagar' && extra?.pagamento ? { pagaEm: extra.pagamento.pagaEm, comprovantePath: extra.pagamento.comprovantePath } : {}),
       historico: [...r.historico, evento],
     })
-    return { status: novo }
+    return { status: novo, indicador: r.indicadorDocumento, valor: r.valor }
   })
+  if (!('erro' in resultado) && resultado.indicador !== undefined && resultado.valor !== undefined) {
+    if (acao === 'liberar') await avisarRecompensaLiberada(id, resultado.indicador, resultado.valor)
+    if (acao === 'pagar' && extra?.pagamento) await avisarRecompensaPaga(id, resultado.indicador, resultado.valor, extra.pagamento.pagaEm)
+  }
+  return resultado
 }
 
 export async function comprovanteDaRecompensa(id: string) {
