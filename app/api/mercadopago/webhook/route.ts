@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { MercadoPagoError } from '@/utils/mercadopago/client'
 import { assinaturaWebhookValida } from '@/utils/mercadopago/assinatura'
 import { tratarAssinaturaMP, tratarCobrancaAssinaturaMP, tratarPagamentoMP } from '@/utils/pos-venda/mercadopago'
 
@@ -26,7 +27,9 @@ export async function POST(request: NextRequest) {
     else if (tipo === 'subscription_preapproval') await tratarAssinaturaMP(dataId)
     else if (tipo === 'subscription_authorized_payment') await tratarCobrancaAssinaturaMP(dataId)
     return NextResponse.json({ ok: true })
-  } catch {
+  } catch (erro) {
+    // Recurso inexistente no Mercado Pago (ex.: notificação de teste): confirma o recebimento para não gerar reenvios.
+    if (erro instanceof MercadoPagoError && [400, 404].includes(erro.status)) return NextResponse.json({ ok: true, ignorado: true })
     // 500 faz o Mercado Pago tentar de novo.
     return NextResponse.json({ erro: 'falha' }, { status: 500 })
   }
