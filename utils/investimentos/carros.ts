@@ -1,4 +1,5 @@
 import 'server-only'
+import { FieldValue } from 'firebase-admin/firestore'
 import { adminDb } from '@/utils/firebase/admin'
 import { URL_SITE } from '@/utils/notificacoes/modelo'
 import { mercadoPagoHabilitado, criarPreferenciaMP, pagamentosPorReferenciaMP, type PagamentoMP } from '@/utils/mercadopago/client'
@@ -171,6 +172,25 @@ export async function cadastrarCarro(input: { nome: string; placa: string; prazo
   }
   await carrosInvestimento().add({ ...carro, criadoPorUid: input.uid })
   return { sucesso: true as const, erro: undefined }
+}
+
+/** Edita os dados do carro. Aportes já confirmados mantêm a taxa de quando foram pagos; mudanças valem para os próximos. */
+export async function atualizarCarro(id: string, patch: { nome: string; placa: string; prazoEstimadoDias: number; fotos: string[]; metaCentavos: number; minimoCentavos: number; taxas: TaxasCarro }) {
+  const ref = carrosInvestimento().doc(id)
+  return adminDb.runTransaction(async (tx) => {
+    const carro = (await tx.get(ref)).data() as CarroInvestimento | undefined
+    if (!carro) return { erro: 'Carro não encontrado.' }
+    if (patch.metaCentavos < carro.captadoCentavos + carro.reservadoCentavos) {
+      return { erro: 'A meta não pode ser menor que o valor já captado ou aguardando pagamento.' }
+    }
+    tx.update(ref, {
+      nome: patch.nome, placa: patch.placa ? patch.placa : FieldValue.delete(), prazoEstimadoDias: patch.prazoEstimadoDias,
+      fotos: patch.fotos, foto: patch.fotos[0] ?? null, metaCentavos: patch.metaCentavos, minimoCentavos: patch.minimoCentavos, taxas: patch.taxas,
+      atualizadoEm: new Date().toISOString(),
+    })
+    // Nome do carro registrado nos aportes existentes não muda: é o que o investidor viu ao pagar.
+    return { sucesso: true as const, erro: undefined }
+  })
 }
 
 /** Exclui um carro que nunca recebeu aporte (cadastro errado). */
