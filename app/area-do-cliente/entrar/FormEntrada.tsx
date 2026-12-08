@@ -54,6 +54,9 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
   const [mensagem, setMensagem] = useState<{ texto: string; erro: boolean } | null>(null)
   const [pendente, iniciar] = useTransition()
   const formulario = useRef<HTMLFormElement>(null)
+  // Entrou com o Google mas ainda não tem cadastro: falta só nome, CPF e celular (a sessão do Google fica aberta até concluir).
+  const [completar, setCompletar] = useState<{ nome: string; email: string } | null>(null)
+  const manterSessao = useRef(false)
   const cadastro = modo === 'cadastro'
   // Cadastro aberto: a pessoa cria a conta com e-mail e senha, informando nome, CPF e telefone.
   // Com link de indicação, o cadastro também registra a indicação.
@@ -104,7 +107,7 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
               credencial = await signInWithEmailAndPassword(auth, email, senha)
               contaExistente = true
             } catch {
-              setMensagem({ erro: true, texto: 'Este e-mail já tem uma conta (por exemplo, o acesso interno). Digite a senha atual dessa conta para vincular o cadastro.' })
+              setMensagem({ erro: true, texto: 'Este e-mail já tem uma conta. Se você entra com o Google (como no acesso interno), use o botão "Cadastrar com Google" logo abaixo, sem senha. Se a conta tem senha, digite a senha atual dela.' })
               return
             }
           }
@@ -140,8 +143,8 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
         const resultado = await entrarPortal(await credencial.user.getIdToken())
         if ('semCadastro' in resultado && resultado.semCadastro && !dados) {
           // Entrou com o Google, mas ainda não tem cadastro de cliente: pede só os dados que faltam.
-          trocarModo('cadastro')
-          setMensagem({ erro: false, texto: 'Falta só completar seu cadastro: informe nome, CPF e celular e clique em "Cadastrar com Google" com a mesma conta.' })
+          manterSessao.current = true
+          setCompletar({ nome: credencial.user.displayName ?? '', email: credencial.user.email ?? '' })
           return
         }
         if (resultado.erro) {
@@ -160,9 +163,50 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
             : mensagemFirebase(erro),
         })
       } finally {
-        await signOut(auth).catch(() => {})
+        if (manterSessao.current) manterSessao.current = false
+        else await signOut(auth).catch(() => {})
       }
     })
+  }
+
+  function concluirComGoogle(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const dados = new FormData(event.currentTarget)
+    setMensagem(null)
+    iniciar(async () => {
+      const auth = authPortal()
+      try {
+        let usuario = auth.currentUser ?? (await signInWithPopup(auth, new GoogleAuthProvider())).user
+        const registro = await registrarClientePortal(await usuario.getIdToken(), {
+          nome: String(dados.get('nome') ?? ''), cpf: String(dados.get('cpf') ?? ''), telefone: String(dados.get('telefone') ?? ''),
+        })
+        if ('erro' in registro) {
+          setMensagem({ erro: true, texto: registro.erro })
+          return
+        }
+        let resultado = await entrarPortal(await usuario.getIdToken())
+        if (resultado.erro?.startsWith('Confirme seu e-mail')) {
+          // Passou muito tempo desde o login com o Google: confirma de novo.
+          usuario = (await signInWithPopup(auth, new GoogleAuthProvider())).user
+          resultado = await entrarPortal(await usuario.getIdToken())
+        }
+        if (resultado.erro) {
+          setMensagem({ erro: true, texto: resultado.erro })
+          return
+        }
+        await signOut(auth).catch(() => {})
+        if (destinoUrl) window.location.replace(destinoUrl)
+        else router.replace('/area-do-cliente')
+      } catch (erro) {
+        setMensagem({ erro: true, texto: mensagemFirebase(erro) })
+      }
+    })
+  }
+
+  function cancelarComplemento() {
+    setCompletar(null)
+    setMensagem(null)
+    void signOut(authPortal()).catch(() => {})
   }
 
   function enviar(event: FormEvent<HTMLFormElement>) {
@@ -182,6 +226,34 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
       }
       setMensagem({ erro: false, texto: 'Se houver uma conta com esse e-mail, você receberá um link para redefinir a senha. Confira também a pasta de spam.' })
     })
+  }
+
+  if (completar) {
+    return (
+      <>
+        <p className={styles.instrucao}>Falta só completar seu cadastro com a conta <strong>{completar.email}</strong>. Informe seus dados e já acesse a Área do Cliente e os investimentos.</p>
+        <form method="post" onSubmit={concluirComGoogle} className={styles.formulario}>
+          <label className={styles.rotulo}>
+            Nome completo
+            <input name="nome" required minLength={3} maxLength={120} autoComplete="name" defaultValue={completar.nome} placeholder="Ex.: Maria da Silva" className={styles.campo} />
+          </label>
+          <label className={styles.rotulo}>
+            CPF
+            <input name="cpf" required inputMode="numeric" maxLength={14} autoComplete="off" placeholder="Ex.: 000.000.000-00" className={styles.campo} />
+          </label>
+          <label className={styles.rotulo}>
+            Telefone com DDD
+            <input name="telefone" type="tel" required inputMode="tel" maxLength={16} autoComplete="tel" placeholder="Ex.: (14) 99999-9999" className={styles.campo} />
+          </label>
+          {mensagem && <p role={mensagem.erro ? 'alert' : 'status'} className={mensagem.erro ? styles.erro : styles.instrucao}>{mensagem.texto}</p>}
+          <button type="submit" disabled={pendente} className={styles.botao}>
+            {pendente ? 'Aguarde…' : 'Concluir cadastro'}
+            <IconArrowRight aria-hidden size={19} />
+          </button>
+          <button type="button" className={styles.reenviar} disabled={pendente} onClick={cancelarComplemento}>Cancelar</button>
+        </form>
+      </>
+    )
   }
 
   if (primeiroAcesso) {
