@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, type FormEvent } from 'react'
+import { useRef, useState, useTransition, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   createUserWithEmailAndPassword,
@@ -53,6 +53,7 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [mensagem, setMensagem] = useState<{ texto: string; erro: boolean } | null>(null)
   const [pendente, iniciar] = useTransition()
+  const formulario = useRef<HTMLFormElement>(null)
   const cadastro = modo === 'cadastro'
   // Cadastro aberto: a pessoa cria a conta com e-mail e senha, informando nome, CPF e telefone.
   // Com link de indicação, o cadastro também registra a indicação.
@@ -67,7 +68,7 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
     setMensagem(null)
   }
 
-  function autenticar(dados?: FormData) {
+  function autenticar(dados?: FormData, pessoaGoogle?: { nome: string; cpf: string; telefone: string }) {
     setMensagem(null)
     iniciar(async () => {
       const auth = authPortal()
@@ -113,13 +114,13 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
             : await signInWithPopup(auth, new GoogleAuthProvider())
         }
 
-        if (cadastro && dados) {
-          const pessoa = { nome: String(dados.get('nome') ?? ''), cpf: String(dados.get('cpf') ?? ''), telefone: String(dados.get('telefone') ?? '') }
+        if (cadastro && (dados || pessoaGoogle)) {
+          const pessoa = pessoaGoogle ?? { nome: String(dados?.get('nome') ?? ''), cpf: String(dados?.get('cpf') ?? ''), telefone: String(dados?.get('telefone') ?? '') }
           const idToken = await credencial.user.getIdToken()
           const registro = codigoIndicacao ? await registrarIndicadoPortal(idToken, codigoIndicacao, pessoa) : await registrarClientePortal(idToken, pessoa)
           if ('erro' in registro) {
             // Desfaz a conta criada para a pessoa poder corrigir os dados e tentar de novo.
-            if (!contaExistente) await credencial.user.delete().catch(() => {})
+            if (!contaExistente && !pessoaGoogle) await credencial.user.delete().catch(() => {})
             setMensagem({ erro: true, texto: registro.erro })
             return
           }
@@ -137,6 +138,12 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
         }
 
         const resultado = await entrarPortal(await credencial.user.getIdToken())
+        if ('semCadastro' in resultado && resultado.semCadastro && !dados) {
+          // Entrou com o Google, mas ainda não tem cadastro de cliente: pede só os dados que faltam.
+          trocarModo('cadastro')
+          setMensagem({ erro: false, texto: 'Falta só completar seu cadastro: informe nome, CPF e celular e clique em "Cadastrar com Google" com a mesma conta.' })
+          return
+        }
         if (resultado.erro) {
           setMensagem({ erro: true, texto: resultado.erro })
           return
@@ -144,7 +151,14 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
         if (destinoUrl) window.location.replace(destinoUrl)
         else router.replace('/area-do-cliente')
       } catch (erro) {
-        setMensagem({ erro: true, texto: mensagemFirebase(erro) })
+        const codigo = (erro as { code?: string } | null)?.code
+        const senhaErrada = !cadastro && !!dados && (codigo === 'auth/invalid-credential' || codigo === 'auth/wrong-password')
+        setMensagem({
+          erro: true,
+          texto: senhaErrada
+            ? 'E-mail ou senha incorretos. Se você sempre entrou com o Google, essa conta não tem senha: use o botão "Entrar com Google" acima.'
+            : mensagemFirebase(erro),
+        })
       } finally {
         await signOut(auth).catch(() => {})
       }
@@ -220,12 +234,12 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
         <>
           <button className={styles.google} type="button" disabled={pendente} onClick={() => autenticar()}>
             <GoogleIcon size={19} />
-            {cadastro ? 'Cadastrar com Google' : 'Entrar com Google'}
+            Entrar com Google
           </button>
           <div className={styles.divisor}>ou</div>
         </>
       )}
-      <form key={modo} method="post" onSubmit={enviar} className={styles.formulario}>
+      <form key={modo} ref={formulario} method="post" onSubmit={enviar} className={styles.formulario}>
         {cadastro && (
           <>
             <label className={styles.rotulo}>
@@ -285,6 +299,24 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
           {pendente ? 'Aguarde…' : cadastro ? 'Criar conta' : 'Entrar'}
           {cadastro && <IconArrowRight aria-hidden size={19} />}
         </button>
+        {cadastro && (
+          <>
+            <div className={styles.divisor}>ou</div>
+            <button className={styles.google} type="button" disabled={pendente} onClick={() => {
+              // Cadastro com Google: o e-mail vem da conta Google; nome, CPF e celular vêm dos campos acima.
+              const dados = new FormData(formulario.current ?? undefined)
+              const pessoa = { nome: String(dados.get('nome') ?? '').trim(), cpf: String(dados.get('cpf') ?? '').trim(), telefone: String(dados.get('telefone') ?? '').trim() }
+              if (!pessoa.nome || !pessoa.cpf || !pessoa.telefone) {
+                setMensagem({ erro: true, texto: 'Preencha nome, CPF e celular antes de cadastrar com o Google.' })
+                return
+              }
+              autenticar(undefined, pessoa)
+            }}>
+              <GoogleIcon size={19} />
+              Cadastrar com Google
+            </button>
+          </>
+        )}
         {!cadastro && mensagem?.erro && mensagem.texto.startsWith('Confirme seu e-mail') && (
           <button className={styles.reenviar} type="submit" name="reenviar" value="1" disabled={pendente}>Reenviar link de confirmação</button>
         )}

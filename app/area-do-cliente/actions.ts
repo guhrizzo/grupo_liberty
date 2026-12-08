@@ -24,7 +24,7 @@ export async function entrarPortal(idToken: string) {
       return { erro: 'Confirme seu e-mail e entre novamente.' }
     }
     if (resultado === 'sem-cadastro') {
-      return { erro: 'Este e-mail ainda não tem acesso liberado. Fale com a equipe Liberty para vincular sua conta ao cadastro.' }
+      return { erro: 'Este e-mail ainda não tem acesso liberado. Fale com a equipe Liberty para vincular sua conta ao cadastro.', semCadastro: true as const }
     }
     // Primeiro acesso de uma pessoa indicada: converte a indicação (não bloqueia o login se falhar).
     await converterPorLogin(idToken)
