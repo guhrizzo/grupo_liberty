@@ -11,7 +11,7 @@ import { centavosInvestimento, idInvestimentoValido } from '@/utils/investimento
 const texto = (form: FormData, chave: string) => String(form.get(chave) ?? '').trim()
 const atualizar = () => { revalidatePath('/dashboard/investimentos/carros'); revalidatePath('/area-do-cliente/investimentos') }
 
-const MAX_FOTOS = 5
+const MAX_FOTOS = 20
 const MAX_BYTES = 10 * 1024 * 1024
 
 async function enviarFotos(arquivos: File[]) {

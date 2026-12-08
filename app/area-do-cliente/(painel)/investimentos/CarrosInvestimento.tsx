@@ -18,6 +18,8 @@ const secundario = `${botao} border border-[var(--portal-borda)] hover:bg-[var(-
 
 export default function CarrosInvestimento({ carros, aportes, rodada, urlBase, destaque }: Dados & { urlBase: string; destaque?: string }) {
   const dialogo = useRef<HTMLDialogElement>(null)
+  const galeria = useRef<HTMLDialogElement>(null)
+  const [fotosAbertas, setFotosAbertas] = useState<Carro>()
   const [carro, setCarro] = useState<Carro | undefined>(() => carros.find((c) => c.id === destaque && c.faltaCentavos > 0))
   const [valor, setValor] = useState('')
   const [resgate, setResgate] = useState<Resgate>('d30')
@@ -72,6 +74,11 @@ export default function CarrosInvestimento({ carros, aportes, rodada, urlBase, d
                 <p className="text-xs text-[var(--portal-secundario)]">Aporte mínimo {moeda(c.minimoCentavos)}</p>
                 <p className="text-sm">Prazo do retorno estimado: <strong>{c.prazoEstimadoDias} dias</strong> <span className="text-xs text-[var(--portal-secundario)]">(estimativa)</span></p>
                 <button type="button" disabled={c.faltaCentavos <= 0 || pendente} className={`${primario} mt-auto`} onClick={() => abrir(c)}>{c.faltaCentavos <= 0 ? 'Meta atingida' : 'Investir'}</button>
+                {c.fotos.length > 1 && (
+                  <button type="button" className={`${secundario} gap-2`} aria-haspopup="dialog" onClick={() => { setFotosAbertas(c); galeria.current?.showModal() }}>
+                    Ver fotos ({c.fotos.length})
+                  </button>
+                )}
                 <CompartilharCarro url={linkDoCarro(urlBase, c.id)} nome={c.nome} className={`${secundario} gap-2`} />
               </div>
             </li>
@@ -105,6 +112,22 @@ export default function CarrosInvestimento({ carros, aportes, rodada, urlBase, d
         </div>
       )}
 
+      <dialog ref={galeria} onClose={() => setFotosAbertas(undefined)} onClick={(e) => { if (e.target === galeria.current) galeria.current?.close() }}
+        aria-labelledby="galeria-titulo" className="m-auto w-[min(56rem,calc(100vw-2rem))] rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-0 text-[var(--portal-texto,inherit)] backdrop:bg-black/70">
+        {fotosAbertas && (
+          <div className="max-h-[90vh] space-y-4 overflow-y-auto p-6">
+            <div className="flex items-start justify-between gap-3">
+              <h3 id="galeria-titulo" className="text-lg font-semibold">Fotos · {fotosAbertas.nome}</h3>
+              <button type="button" aria-label="Fechar" className={`${secundario} !min-h-9 !px-2`} onClick={() => galeria.current?.close()}><IconX size={18} aria-hidden /></button>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {fotosAbertas.fotos.map((url, i) => (
+                <li key={url}><img src={url} alt={`${fotosAbertas.nome}, foto ${i + 1}`} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" /></li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </dialog>
       <dialog ref={dialogo} onClose={() => setCarro(undefined)} onClick={(e) => { if (e.target === dialogo.current) dialogo.current?.close() }}
         aria-labelledby="investir-titulo" className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-0 text-[var(--portal-texto,inherit)] backdrop:bg-black/60">
         {carro && (

@@ -144,7 +144,7 @@ export async function carregarCarrosCliente() {
     rodada,
     carros: carros.docs.map((d) => ({ id: d.id, ...(d.data() as CarroInvestimento) })).filter((c) => c.situacao === 'captando')
       .map((c) => ({
-        id: c.id, nome: c.nome, placa: mascararPlaca(c.placa), foto: c.foto, metaCentavos: c.metaCentavos, minimoCentavos: c.minimoCentavos,
+        id: c.id, nome: c.nome, placa: mascararPlaca(c.placa), foto: c.foto, fotos: c.fotos?.length ? c.fotos : c.foto ? [c.foto] : [], metaCentavos: c.metaCentavos, minimoCentavos: c.minimoCentavos,
         captadoCentavos: c.captadoCentavos + c.reservadoCentavos, faltaCentavos: faltaCaptar(c), taxas: c.taxas, prazoEstimadoDias: prazoDoCarro(c),
       })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
     aportes,

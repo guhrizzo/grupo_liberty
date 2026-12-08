@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useTransition, type FormEvent } from 'react'
+import { useRef, useState, useTransition, type FormEvent } from 'react'
+import { IconPhotoPlus, IconX } from '@tabler/icons-react'
 import { Button, Input, Modal, Select, useToast } from '@/app/components/ui'
 import { formatDate } from '@/utils/format'
 import { formatarCentavosInvestimento as moeda } from '@/utils/investimentos/modelo'
+import { compactarFotos } from '@/app/components/investimentos/compactarFoto'
 import CompartilharCarro from '@/app/components/investimentos/CompartilharCarro'
 import { formatarPercentual, linkDoCarro, prazoDoCarro, RESGATES, SITUACOES_APORTE } from '@/utils/investimentos/carros-modelo'
 import type { carregarCarrosInternos } from '@/utils/investimentos/carros'
@@ -22,18 +24,36 @@ export default function PainelCarrosInvestimento({ carros, aportes, urlBase }: D
       if (r.erro) toast.error(r.erro); else toast.success(sucesso)
     } catch { toast.error('Não foi possível concluir. Tente novamente.') }
   })
-  const [previas, setPrevias] = useState<string[]>([])
+  const [fotos, setFotos] = useState<{ id: string; arquivo: File; url: string }[]>([])
+  const [arrastando, setArrastando] = useState(false)
   const [aberto, setAberto] = useState(false)
+
+  const entrada = useRef<HTMLInputElement>(null)
+  const MAX_FOTOS = 20
+  const limparFotos = () => { fotos.forEach((f) => URL.revokeObjectURL(f.url)); setFotos([]) }
+  function adicionarFotos(lista: FileList | File[]) {
+    const novas = Array.from(lista).filter((a) => a.type.startsWith('image/'))
+    const vagas = MAX_FOTOS - fotos.length
+    if (novas.length > vagas) toast.error(`Máximo de ${MAX_FOTOS} fotos. ${vagas > 0 ? `Foram adicionadas só as primeiras ${vagas}.` : ''}`)
+    setFotos((atuais) => [...atuais, ...novas.slice(0, Math.max(0, vagas)).map((arquivo) => ({ id: crypto.randomUUID(), arquivo, url: URL.createObjectURL(arquivo) }))])
+  }
+  const removerFoto = (id: string) => setFotos((atuais) => {
+    atuais.filter((f) => f.id === id).forEach((f) => URL.revokeObjectURL(f.url))
+    return atuais.filter((f) => f.id !== id)
+  })
+  const definirCapa = (id: string) => setFotos((atuais) => [...atuais.filter((f) => f.id === id), ...atuais.filter((f) => f.id !== id)])
 
   function salvar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     const form = evento.currentTarget
     const dados = new FormData(form)
+    if (fotos.length === 0) { toast.error('Adicione ao menos uma foto do carro.'); return }
     iniciar(async () => {
       try {
+        for (const foto of await compactarFotos(fotos.map((f) => f.arquivo))) dados.append('fotos', foto)
         const r = await salvarCarroInvestimento(dados)
         if (r.erro) toast.error(r.erro)
-        else { toast.success('Carro aberto para captação.'); form.reset(); setPrevias([]); setAberto(false) }
+        else { toast.success('Carro aberto para captação.'); form.reset(); limparFotos(); setAberto(false) }
       } catch { toast.error('Não foi possível salvar.') }
     })
   }
@@ -49,17 +69,36 @@ export default function PainelCarrosInvestimento({ carros, aportes, urlBase }: D
             <Input name="nome" label="Nome do carro" required minLength={2} maxLength={100} placeholder="Ex.: Chevrolet Onix 1.0 LT 2021" />
             <Input name="placa" label="Placa (opcional)" maxLength={10} placeholder="Ex.: ABC1D23" />
           </div>
-          <div className="space-y-2">
-            <label className="block text-sm font-semibold" htmlFor="fotos-carro">Fotos do carro (até 5, a primeira é a capa)</label>
-            <input id="fotos-carro" name="fotos" type="file" accept="image/*" multiple required
-              className="block w-full cursor-pointer rounded-lg border border-neutral-200/30 p-2 text-sm file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-liberty file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
-              onChange={(e) => {
-                previas.forEach((url) => URL.revokeObjectURL(url))
-                setPrevias(Array.from(e.target.files ?? []).slice(0, 5).map((arquivo) => URL.createObjectURL(arquivo)))
-              }} />
-            {previas.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
-                {previas.map((url, i) => <li key={url}><img src={url} alt={`Prévia da foto ${i + 1}`} className="h-16 w-24 rounded-lg object-cover" /></li>)}
+          <div className="space-y-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-sm font-semibold">Fotos do carro</p>
+              <span className="text-xs text-neutral-500">{fotos.length}/{MAX_FOTOS} · a primeira é a capa</span>
+            </div>
+            <div
+              onDragOver={(e) => { e.preventDefault(); setArrastando(true) }}
+              onDragLeave={() => setArrastando(false)}
+              onDrop={(e) => { e.preventDefault(); setArrastando(false); adicionarFotos(e.dataTransfer.files) }}
+              className={`flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-6 text-center text-sm transition-colors ${arrastando ? 'border-liberty bg-liberty/10' : 'border-neutral-200/40'}`}
+            >
+              <IconPhotoPlus size={28} aria-hidden className="text-neutral-500" />
+              <p>Arraste as fotos aqui ou</p>
+              <Button type="button" size="sm" variant="secondary" disabled={fotos.length >= MAX_FOTOS} onClick={() => entrada.current?.click()}>Escolher fotos</Button>
+              <p className="text-xs text-neutral-500">Até {MAX_FOTOS} imagens. Elas são reduzidas automaticamente antes do envio.</p>
+              <input ref={entrada} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Selecionar fotos do carro"
+                onChange={(e) => { if (e.target.files) adicionarFotos(e.target.files); e.target.value = '' }} />
+            </div>
+            {fotos.length > 0 && (
+              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                {fotos.map((f, i) => (
+                  <li key={f.id} className="group relative overflow-hidden rounded-lg border border-neutral-200/30">
+                    <img src={f.url} alt={`Foto ${i + 1}`} className="aspect-[4/3] w-full object-cover" />
+                    {i === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-liberty px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Capa</span>}
+                    <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-black/60 p-1">
+                      {i > 0 ? <button type="button" className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/20" onClick={() => definirCapa(f.id)}>Tornar capa</button> : <span />}
+                      <button type="button" aria-label={`Remover foto ${i + 1}`} className="rounded p-0.5 text-white hover:bg-white/20" onClick={() => removerFoto(f.id)}><IconX size={14} aria-hidden /></button>
+                    </div>
+                  </li>
+                ))}
               </ul>
             )}
           </div>
