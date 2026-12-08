@@ -60,7 +60,10 @@ export default function CarrosInvestimento({ carros, aportes, rodada, urlBase, d
             <li key={c.id} id={`carro-${c.id}`} className={`${card} flex flex-col gap-3 !p-0 overflow-hidden ${c.id === destaque ? 'ring-2 ring-[var(--portal-link)]' : ''}`}>
               {c.foto ? <img src={c.foto} alt={c.nome} className="aspect-[16/10] w-full object-cover" /> : <div className="aspect-[16/10] bg-[var(--portal-selecao)]" />}
               <div className="flex grow flex-col gap-3 p-5 pt-2">
-                <h3 className="text-lg font-semibold">{c.nome}</h3>
+                <div>
+                  <h3 className="text-lg font-semibold">{c.nome}</h3>
+                  {c.placa && <p className="text-xs text-[var(--portal-secundario)]">Placa {c.placa}</p>}
+                </div>
                 <div>
                   <progress className="h-2 w-full" value={Math.min(c.captadoCentavos, c.metaCentavos)} max={c.metaCentavos} aria-label={`Captação de ${c.nome}`} />
                   <p className="mt-1 text-xs text-[var(--portal-secundario)]">{moeda(c.captadoCentavos)} de {moeda(c.metaCentavos)} · faltam {moeda(c.faltaCentavos)}</p>

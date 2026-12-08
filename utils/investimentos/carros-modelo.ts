@@ -23,6 +23,13 @@ export const RESERVA_MINUTOS = 120
 /** Link do anúncio: abre a Área do Cliente (com login) já no carro. */
 export const linkDoCarro = (base: string, id: string) => `${base.replace(/\/$/, '')}/area-do-cliente/investimentos?carro=${encodeURIComponent(id)}`
 
+/** Investidor só vê o primeiro e o último caractere da placa (ABC1D23 → A•••••3). */
+export function mascararPlaca(placa?: string) {
+  const limpa = (placa ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+  if (limpa.length < 3) return null
+  return `${limpa[0]}${'•'.repeat(limpa.length - 2)}${limpa[limpa.length - 1]}`
+}
+
 export const RESGATES: Record<Resgate, { rotulo: string; descricao: string }> = {
   d30: { rotulo: 'Resgate em 30 dias', descricao: 'Você recebe 30 dias depois da confirmação do pagamento.' },
   venda: { rotulo: 'Resgate no ato da venda', descricao: `Você recebe quando o carro for vendido (em média ${MEDIA_VENDA_DIAS} dias).` },

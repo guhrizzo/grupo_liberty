@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aporteDentroDoLimite, percentualParaBp, retornoDoAporte, somarDias, taxaAplicavel, TAXAS_PADRAO } from './carros-modelo'
+import { mascararPlaca, aporteDentroDoLimite, percentualParaBp, retornoDoAporte, somarDias, taxaAplicavel, TAXAS_PADRAO } from './carros-modelo'
 
 describe('carros de investimento', () => {
   it('lê percentuais em pontos-base', () => {
@@ -25,5 +25,11 @@ describe('carros de investimento', () => {
   })
   it('soma dias na data de São Paulo', () => {
     expect(somarDias('2026-12-08T15:00:00.000Z', 30)).toBe('2027-01-07')
+  })
+  it('mostra só o primeiro e o último caractere da placa', () => {
+    expect(mascararPlaca('ABC1D23')).toBe('A•••••3')
+    expect(mascararPlaca('abc-1234')).toBe('A•••••4')
+    expect(mascararPlaca('')).toBeNull()
+    expect(mascararPlaca(undefined)).toBeNull()
   })
 })

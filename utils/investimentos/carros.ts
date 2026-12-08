@@ -4,7 +4,7 @@ import { URL_SITE } from '@/utils/notificacoes/modelo'
 import { mercadoPagoHabilitado, criarPreferenciaMP, pagamentosPorReferenciaMP, type PagamentoMP } from '@/utils/mercadopago/client'
 import { clienteComInvestimentos } from './repositorio'
 import {
-  aporteDentroDoLimite, faltaCaptar, prazoDoCarro, retornoDoAporte, reservaExpirada, somarDias, taxaAplicavel, PRAZO_RESGATE_DIAS,
+  mascararPlaca, aporteDentroDoLimite, faltaCaptar, prazoDoCarro, retornoDoAporte, reservaExpirada, somarDias, taxaAplicavel, PRAZO_RESGATE_DIAS,
   type AporteCarro, type CarroInvestimento, type Resgate, type Rodada, type SituacaoCarro, type TaxasCarro,
 } from './carros-modelo'
 
@@ -144,7 +144,7 @@ export async function carregarCarrosCliente() {
     rodada,
     carros: carros.docs.map((d) => ({ id: d.id, ...(d.data() as CarroInvestimento) })).filter((c) => c.situacao === 'captando')
       .map((c) => ({
-        id: c.id, nome: c.nome, foto: c.foto, metaCentavos: c.metaCentavos, minimoCentavos: c.minimoCentavos,
+        id: c.id, nome: c.nome, placa: mascararPlaca(c.placa), foto: c.foto, metaCentavos: c.metaCentavos, minimoCentavos: c.minimoCentavos,
         captadoCentavos: c.captadoCentavos + c.reservadoCentavos, faltaCentavos: faltaCaptar(c), taxas: c.taxas, prazoEstimadoDias: prazoDoCarro(c),
       })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
     aportes,
