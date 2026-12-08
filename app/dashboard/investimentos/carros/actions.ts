@@ -2,25 +2,62 @@
 
 import { revalidatePath } from 'next/cache'
 import { assertPageAccess } from '@/utils/permissions'
-import { alterarSituacaoCarro, cadastrarCarro, marcarReembolsoFeito, marcarResgatePago } from '@/utils/investimentos/carros'
-import { percentualParaBp, type SituacaoCarro } from '@/utils/investimentos/carros-modelo'
+import { adminStorage } from '@/utils/firebase/admin'
+import { converterFotoParaWebp, FOTO_CACHE_CONTROL } from '@/utils/veiculos/foto-webp'
+import { alterarSituacaoCarro, cadastrarCarro, excluirCarro, marcarReembolsoFeito, marcarResgatePago } from '@/utils/investimentos/carros'
+import { percentualParaBp, prazoEstimadoValido, type SituacaoCarro } from '@/utils/investimentos/carros-modelo'
 import { centavosInvestimento, idInvestimentoValido } from '@/utils/investimentos/modelo'
 
 const texto = (form: FormData, chave: string) => String(form.get(chave) ?? '').trim()
 const atualizar = () => { revalidatePath('/dashboard/investimentos/carros'); revalidatePath('/area-do-cliente/investimentos') }
 
+const MAX_FOTOS = 5
+const MAX_BYTES = 10 * 1024 * 1024
+
+async function enviarFotos(arquivos: File[]) {
+  const bucket = adminStorage.bucket()
+  const urls: string[] = []
+  for (const arquivo of arquivos) {
+    const buffer = await converterFotoParaWebp(Buffer.from(await arquivo.arrayBuffer()))
+    const ref = bucket.file(`investimentos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`)
+    await ref.save(buffer, { metadata: { contentType: 'image/webp', cacheControl: FOTO_CACHE_CONTROL } })
+    await ref.makePublic()
+    urls.push(ref.publicUrl())
+  }
+  return urls
+}
+
 export async function salvarCarroInvestimento(form: FormData) {
   const usuario = await assertPageAccess('investimentos')
-  const veiculoId = texto(form, 'veiculoId')
+  const nome = texto(form, 'nome')
+  const placa = texto(form, 'placa').toUpperCase()
+  const prazo = Number(texto(form, 'prazo'))
   const meta = centavosInvestimento(texto(form, 'meta'))
   const minimo = centavosInvestimento(texto(form, 'minimo'))
   const taxa = (campo: string) => percentualParaBp(texto(form, campo))
   const taxas = { primeira: { d30: taxa('primeira30'), venda: taxa('primeiraVenda') }, demais: { d30: taxa('demais30'), venda: taxa('demaisVenda') } }
   const bps = [taxas.primeira.d30, taxas.primeira.venda, taxas.demais.d30, taxas.demais.venda]
-  if (!idInvestimentoValido(veiculoId) || !meta || !minimo || meta <= 0 || minimo <= 0 || minimo > meta || bps.some((b) => b === null)) {
-    return { erro: 'Escolha o carro e confira meta, mínimo (até a meta) e os percentuais.' }
+  const fotos = form.getAll('fotos').filter((f): f is File => f instanceof File && f.size > 0)
+  if (nome.length < 2 || nome.length > 100 || placa.length > 10 || !prazoEstimadoValido(prazo) || !meta || !minimo || meta <= 0 || minimo <= 0 || minimo > meta || bps.some((b) => b === null)) {
+    return { erro: 'Confira o nome, o prazo estimado (1 a 365 dias), a meta, o mínimo (até a meta) e os percentuais.' }
   }
-  const resposta = await cadastrarCarro({ veiculoId, metaCentavos: meta, minimoCentavos: minimo, taxas: taxas as never, uid: usuario.uid })
+  if (fotos.length < 1 || fotos.length > MAX_FOTOS || fotos.some((f) => !f.type.startsWith('image/') || f.size > MAX_BYTES)) {
+    return { erro: `Envie de 1 a ${MAX_FOTOS} fotos (imagens de até 10 MB).` }
+  }
+  try {
+    const urls = await enviarFotos(fotos)
+    const resposta = await cadastrarCarro({ nome, placa, prazoEstimadoDias: prazo, fotos: urls, metaCentavos: meta, minimoCentavos: minimo, taxas: taxas as never, uid: usuario.uid })
+    atualizar()
+    return resposta
+  } catch {
+    return { erro: 'Não foi possível enviar as fotos ou salvar o carro. Tente novamente.' }
+  }
+}
+
+export async function excluirCarroInvestimento(id: string) {
+  await assertPageAccess('investimentos')
+  if (!idInvestimentoValido(id)) return { erro: 'Carro inválido.' }
+  const resposta = await excluirCarro(id)
   atualizar()
   return resposta
 }

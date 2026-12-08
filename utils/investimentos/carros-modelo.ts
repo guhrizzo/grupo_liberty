@@ -10,8 +10,18 @@ export type TaxasCarro = Record<Rodada, Record<Resgate, number>>
 export const TAXAS_PADRAO: TaxasCarro = { primeira: { d30: 1000, venda: 1000 }, demais: { d30: 800, venda: 800 } }
 export const PRAZO_RESGATE_DIAS = 30
 export const MEDIA_VENDA_DIAS = 20
+/** Faixa aceita para o prazo estimado de retorno informado no cadastro do carro. */
+export const PRAZO_ESTIMADO_MIN = 1
+export const PRAZO_ESTIMADO_MAX = 365
+export const prazoEstimadoValido = (dias: number) => Number.isInteger(dias) && dias >= PRAZO_ESTIMADO_MIN && dias <= PRAZO_ESTIMADO_MAX
+export const prazoDoCarro = (c: { prazoEstimadoDias?: number }) => c.prazoEstimadoDias ?? MEDIA_VENDA_DIAS
+export const descricaoResgate = (resgate: 'd30' | 'venda', prazoDias: number) =>
+  resgate === 'd30' ? RESGATES.d30.descricao : `Você recebe quando o carro for vendido (estimativa de ${prazoDias} dias).`
 /** Tempo em que o valor de um aporte não pago fica reservado na meta do carro. */
 export const RESERVA_MINUTOS = 120
+
+/** Link do anúncio: abre a Área do Cliente (com login) já no carro. */
+export const linkDoCarro = (base: string, id: string) => `${base.replace(/\/$/, '')}/area-do-cliente/investimentos?carro=${encodeURIComponent(id)}`
 
 export const RESGATES: Record<Resgate, { rotulo: string; descricao: string }> = {
   d30: { rotulo: 'Resgate em 30 dias', descricao: 'Você recebe 30 dias depois da confirmação do pagamento.' },
@@ -19,9 +29,13 @@ export const RESGATES: Record<Resgate, { rotulo: string; descricao: string }> = 
 }
 
 export interface CarroInvestimento {
-  veiculoId: string
   nome: string
+  placa?: string
+  /** Foto de capa (a primeira de `fotos`). */
   foto: string | null
+  fotos?: string[]
+  /** Estimativa, em dias, do retorno (venda do carro) informada pela equipe. */
+  prazoEstimadoDias?: number
   metaCentavos: number
   minimoCentavos: number
   captadoCentavos: number

@@ -4,7 +4,7 @@ import { URL_SITE } from '@/utils/notificacoes/modelo'
 import { mercadoPagoHabilitado, criarPreferenciaMP, pagamentosPorReferenciaMP, type PagamentoMP } from '@/utils/mercadopago/client'
 import { clienteComInvestimentos } from './repositorio'
 import {
-  aporteDentroDoLimite, faltaCaptar, retornoDoAporte, reservaExpirada, somarDias, taxaAplicavel, PRAZO_RESGATE_DIAS,
+  aporteDentroDoLimite, faltaCaptar, prazoDoCarro, retornoDoAporte, reservaExpirada, somarDias, taxaAplicavel, PRAZO_RESGATE_DIAS,
   type AporteCarro, type CarroInvestimento, type Resgate, type Rodada, type SituacaoCarro, type TaxasCarro,
 } from './carros-modelo'
 
@@ -136,7 +136,7 @@ export async function carregarCarrosCliente() {
     .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
     .map((a) => ({
       id: a.id, carroId: a.carroId, carroNome: a.carroNome, valorCentavos: a.valorCentavos, resgate: a.resgate, situacao: a.situacao,
-      criadoEm: a.criadoEm, taxaBp: a.taxaBp, retornoCentavos: a.retornoCentavos, resgateEm: a.resgateEm, carroVendido: porId.get(a.carroId)?.situacao === 'vendido',
+      criadoEm: a.criadoEm, prazoEstimadoDias: prazoDoCarro(porId.get(a.carroId) ?? {}), taxaBp: a.taxaBp, retornoCentavos: a.retornoCentavos, resgateEm: a.resgateEm, carroVendido: porId.get(a.carroId)?.situacao === 'vendido',
       pendentePagamento: a.situacao === 'aguardando_pagamento',
     }))
   const rodada: Rodada = aportes.some((a) => a.situacao === 'ativo' || a.situacao === 'pago') ? 'demais' : 'primeira'
@@ -145,7 +145,7 @@ export async function carregarCarrosCliente() {
     carros: carros.docs.map((d) => ({ id: d.id, ...(d.data() as CarroInvestimento) })).filter((c) => c.situacao === 'captando')
       .map((c) => ({
         id: c.id, nome: c.nome, foto: c.foto, metaCentavos: c.metaCentavos, minimoCentavos: c.minimoCentavos,
-        captadoCentavos: c.captadoCentavos + c.reservadoCentavos, faltaCentavos: faltaCaptar(c), taxas: c.taxas,
+        captadoCentavos: c.captadoCentavos + c.reservadoCentavos, faltaCentavos: faltaCaptar(c), taxas: c.taxas, prazoEstimadoDias: prazoDoCarro(c),
       })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
     aportes,
   }
@@ -154,37 +154,31 @@ export async function carregarCarrosCliente() {
 // ---------- Painel interno ----------
 
 export async function carregarCarrosInternos() {
-  const [carros, aportes, veiculos] = await Promise.all([
-    carrosInvestimento().get(), aportesCarros().get(), adminDb.collection('veiculos').get(),
-  ])
-  const usados = new Set(carros.docs.map((d) => d.id))
+  const [carros, aportes] = await Promise.all([carrosInvestimento().get(), aportesCarros().get()])
   return {
     carros: carros.docs.map((d) => ({ id: d.id, ...(d.data() as CarroInvestimento) })).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)),
     aportes: aportes.docs.map((d) => ({ id: d.id, ...(d.data() as AporteCarro) }))
       .filter((a) => a.situacao !== 'cancelado' || a.reembolsoPendente)
       .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)),
-    veiculos: veiculos.docs.filter((d) => !usados.has(d.id) && !d.get('vendidoEm')).map((d) => ({
-      id: d.id, nome: `${d.get('marca') ?? ''} ${d.get('modelo') ?? ''} ${d.get('ano') ?? ''}`.trim(),
-      placa: String(d.get('placa') ?? ''),
-    })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
   }
 }
 
-export async function cadastrarCarro(input: { veiculoId: string; metaCentavos: number; minimoCentavos: number; taxas: TaxasCarro; uid: string }) {
-  const veiculo = await adminDb.collection('veiculos').doc(input.veiculoId).get()
-  if (!veiculo.exists) return { erro: 'Veículo não encontrado.' }
-  const fotos = veiculo.get('fotos') as string[] | undefined
+export async function cadastrarCarro(input: { nome: string; placa: string; prazoEstimadoDias: number; fotos: string[]; metaCentavos: number; minimoCentavos: number; taxas: TaxasCarro; uid: string }) {
   const carro: CarroInvestimento = {
-    veiculoId: input.veiculoId, nome: `${veiculo.get('marca')} ${veiculo.get('modelo')} ${veiculo.get('ano')}`.trim(),
-    foto: fotos?.[0] ?? null, metaCentavos: input.metaCentavos, minimoCentavos: input.minimoCentavos,
+    nome: input.nome, ...(input.placa ? { placa: input.placa } : {}), foto: input.fotos[0] ?? null, fotos: input.fotos, prazoEstimadoDias: input.prazoEstimadoDias,
+    metaCentavos: input.metaCentavos, minimoCentavos: input.minimoCentavos,
     captadoCentavos: 0, reservadoCentavos: 0, taxas: input.taxas, situacao: 'captando', criadoEm: new Date().toISOString(),
   }
-  try {
-    await carrosInvestimento().doc(input.veiculoId).create({ ...carro, criadoPorUid: input.uid })
-    return { sucesso: true }
-  } catch {
-    return { erro: 'Este carro já está cadastrado para investimento.' }
-  }
+  await carrosInvestimento().add({ ...carro, criadoPorUid: input.uid })
+  return { sucesso: true as const, erro: undefined }
+}
+
+/** Exclui um carro que nunca recebeu aporte (cadastro errado). */
+export async function excluirCarro(id: string) {
+  const aportes = await aportesCarros().where('carroId', '==', id).limit(1).get()
+  if (!aportes.empty) return { erro: 'Este carro já tem aportes e não pode ser excluído. Feche a captação.' }
+  await carrosInvestimento().doc(id).delete()
+  return { sucesso: true }
 }
 
 export async function alterarSituacaoCarro(id: string, situacao: SituacaoCarro) {

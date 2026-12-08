@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getSessionUser, hasPageAccess } from '@/utils/permissions'
 import { carregarCarrosInternos } from '@/utils/investimentos/carros'
+import { URL_SITE } from '@/utils/notificacoes/modelo'
 import PainelCarrosInvestimento from './PainelCarrosInvestimento'
 
 export default async function CarrosInvestimentoPage() {
@@ -16,7 +17,7 @@ export default async function CarrosInvestimentoPage() {
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-neutral-900">Investimento em carros</h1>
         <p className="mt-1 text-sm text-neutral-600">Abra carros para captação, acompanhe os aportes e registre os resgates pagos.</p>
       </header>
-      <PainelCarrosInvestimento {...dados} />
+      <PainelCarrosInvestimento {...dados} urlBase={process.env.NEXT_PUBLIC_SITE_URL || URL_SITE} />
     </main>
   )
 }

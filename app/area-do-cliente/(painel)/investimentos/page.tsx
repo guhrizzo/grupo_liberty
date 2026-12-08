@@ -5,13 +5,14 @@ import { formatDate } from '@/utils/format'
 import { formatarCentavosInvestimento } from '@/utils/investimentos/modelo'
 import { carregarInvestimentosCliente, clienteComInvestimentos } from '@/utils/investimentos/repositorio'
 import { carregarCarrosCliente, sincronizarAporte } from '@/utils/investimentos/carros'
+import { URL_SITE } from '@/utils/notificacoes/modelo'
 import CarrosInvestimento from './CarrosInvestimento'
 
 const card = 'rounded-xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-5'
 
-export default async function InvestimentosClientePage({ searchParams }: { searchParams: Promise<{ aporte?: string }> }) {
+export default async function InvestimentosClientePage({ searchParams }: { searchParams: Promise<{ aporte?: string; carro?: string }> }) {
   // Volta do checkout do Mercado Pago: confere o pagamento antes de montar a tela.
-  const { aporte } = await searchParams
+  const { aporte, carro } = await searchParams
   if (aporte && /^[A-Za-z0-9]{1,64}$/.test(aporte)) {
     const cliente = await clienteComInvestimentos()
     if (cliente) await sincronizarAporte(aporte, cliente.documento).catch(() => null)
@@ -28,7 +29,7 @@ export default async function InvestimentosClientePage({ searchParams }: { searc
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Investimentos Liberty</h1>
         <p className="mt-2 text-[var(--portal-secundario)]">Consulte as opções disponíveis e acompanhe os valores registrados nas suas posições.</p>
       </header>
-      {carros && <CarrosInvestimento {...carros} />}
+      {carros && <CarrosInvestimento {...carros} urlBase={process.env.NEXT_PUBLIC_SITE_URL || URL_SITE} destaque={carro && /^[A-Za-z0-9]{1,64}$/.test(carro) ? carro : undefined} />}
       <section className="space-y-3" aria-labelledby="meus-investimentos">
         <h2 id="meus-investimentos" className="text-xl font-semibold">Meus investimentos</h2>
         {dados.posicoes.length > 0 ? (

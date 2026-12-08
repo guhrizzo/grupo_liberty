@@ -1,10 +1,11 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
+import CompartilharCarro from '@/app/components/investimentos/CompartilharCarro'
 import { IconX } from '@tabler/icons-react'
 import { formatDate } from '@/utils/format'
 import { centavosInvestimento, formatarCentavosInvestimento as moeda } from '@/utils/investimentos/modelo'
-import { formatarPercentual, MEDIA_VENDA_DIAS, retornoDoAporte, RESGATES, SITUACOES_APORTE, type Resgate } from '@/utils/investimentos/carros-modelo'
+import { descricaoResgate, formatarPercentual, linkDoCarro, retornoDoAporte, RESGATES, SITUACOES_APORTE, type Resgate } from '@/utils/investimentos/carros-modelo'
 import type { carregarCarrosCliente } from '@/utils/investimentos/carros'
 import { cancelarAporte, conferirAporte, investirEmCarro } from './actions'
 
@@ -15,9 +16,9 @@ const botao = 'inline-flex min-h-10 cursor-pointer items-center justify-center r
 const primario = `${botao} bg-[var(--portal-acao)] text-[var(--portal-acao-texto)] hover:bg-[var(--portal-acao-hover)]`
 const secundario = `${botao} border border-[var(--portal-borda)] hover:bg-[var(--portal-selecao)]`
 
-export default function CarrosInvestimento({ carros, aportes, rodada }: Dados) {
+export default function CarrosInvestimento({ carros, aportes, rodada, urlBase, destaque }: Dados & { urlBase: string; destaque?: string }) {
   const dialogo = useRef<HTMLDialogElement>(null)
-  const [carro, setCarro] = useState<Carro>()
+  const [carro, setCarro] = useState<Carro | undefined>(() => carros.find((c) => c.id === destaque && c.faltaCentavos > 0))
   const [valor, setValor] = useState('')
   const [resgate, setResgate] = useState<Resgate>('d30')
   const [mensagem, setMensagem] = useState<{ texto: string; erro: boolean }>()
@@ -35,6 +36,13 @@ export default function CarrosInvestimento({ carros, aportes, rodada }: Dados) {
   }
 
   const abrir = (c: Carro) => { setCarro(c); setValor(''); setResgate('d30'); dialogo.current?.showModal() }
+  // Link compartilhado: rola até o carro e já abre a tela de investir.
+  useEffect(() => {
+    if (!carro) return
+    document.getElementById(`carro-${carro.id}`)?.scrollIntoView({ block: 'center' })
+    dialogo.current?.showModal()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const centavos = centavosInvestimento(valor.trim())
   const taxa = carro?.taxas[rodada][resgate] ?? 0
   const valido = !!carro && !!centavos && centavos > 0 && centavos <= carro.faltaCentavos && (centavos >= carro.minimoCentavos || centavos === carro.faltaCentavos)
@@ -49,7 +57,7 @@ export default function CarrosInvestimento({ carros, aportes, rodada }: Dados) {
       {carros.length === 0 ? <p className={card}>Nenhum carro aberto para investimento no momento.</p> : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {carros.map((c) => (
-            <li key={c.id} className={`${card} flex flex-col gap-3 !p-0 overflow-hidden`}>
+            <li key={c.id} id={`carro-${c.id}`} className={`${card} flex flex-col gap-3 !p-0 overflow-hidden ${c.id === destaque ? 'ring-2 ring-[var(--portal-link)]' : ''}`}>
               {c.foto ? <img src={c.foto} alt={c.nome} className="aspect-[16/10] w-full object-cover" /> : <div className="aspect-[16/10] bg-[var(--portal-selecao)]" />}
               <div className="flex grow flex-col gap-3 p-5 pt-2">
                 <h3 className="text-lg font-semibold">{c.nome}</h3>
@@ -59,7 +67,9 @@ export default function CarrosInvestimento({ carros, aportes, rodada }: Dados) {
                 </div>
                 <p className="text-sm">Rendimento para você: <strong>{formatarPercentual(c.taxas[rodada].d30)}</strong> em 30 dias ou <strong>{formatarPercentual(c.taxas[rodada].venda)}</strong> na venda.</p>
                 <p className="text-xs text-[var(--portal-secundario)]">Aporte mínimo {moeda(c.minimoCentavos)}</p>
+                <p className="text-sm">Prazo do retorno estimado: <strong>{c.prazoEstimadoDias} dias</strong> <span className="text-xs text-[var(--portal-secundario)]">(estimativa)</span></p>
                 <button type="button" disabled={c.faltaCentavos <= 0 || pendente} className={`${primario} mt-auto`} onClick={() => abrir(c)}>{c.faltaCentavos <= 0 ? 'Meta atingida' : 'Investir'}</button>
+                <CompartilharCarro url={linkDoCarro(urlBase, c.id)} nome={c.nome} className={`${secundario} gap-2`} />
               </div>
             </li>
           ))}
@@ -78,7 +88,7 @@ export default function CarrosInvestimento({ carros, aportes, rodada }: Dados) {
               <p>Aporte <strong>{moeda(a.valorCentavos)}</strong> · {RESGATES[a.resgate].rotulo}{a.taxaBp != null && ` · rendimento ${formatarPercentual(a.taxaBp)}`}</p>
               {a.retornoCentavos != null && (
                 <p>{a.situacao === 'pago' ? 'Valor resgatado' : 'Valor a receber'}: <strong>{moeda(a.retornoCentavos)}</strong>
-                  {a.situacao === 'ativo' && (a.resgate === 'd30' && a.resgateEm ? ` · previsto até ${formatDate(a.resgateEm)}` : a.carroVendido ? ' · carro vendido, resgate em processamento' : ` · quando o carro for vendido (em média ${MEDIA_VENDA_DIAS} dias)`)}
+                  {a.situacao === 'ativo' && (a.resgate === 'd30' && a.resgateEm ? ` · previsto até ${formatDate(a.resgateEm)}` : a.carroVendido ? ' · carro vendido, resgate em processamento' : ` · quando o carro for vendido (estimativa de ${a.prazoEstimadoDias} dias)`)}
                 </p>
               )}
               {a.pendentePagamento && (
@@ -115,7 +125,7 @@ export default function CarrosInvestimento({ carros, aportes, rodada }: Dados) {
               {(Object.keys(RESGATES) as Resgate[]).map((r) => (
                 <label key={r} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--portal-divisor)] p-3 text-sm has-[:checked]:border-[var(--portal-link)]">
                   <input type="radio" name="resgate" className="mt-1" checked={resgate === r} onChange={() => setResgate(r)} />
-                  <span className="grow"><strong>{RESGATES[r].rotulo}</strong> · {formatarPercentual(carro.taxas[rodada][r])}<br /><span className="text-[var(--portal-secundario)]">{RESGATES[r].descricao}</span></span>
+                  <span className="grow"><strong>{RESGATES[r].rotulo}</strong> · {formatarPercentual(carro.taxas[rodada][r])}<br /><span className="text-[var(--portal-secundario)]">{descricaoResgate(r, carro.prazoEstimadoDias)}</span></span>
                 </label>
               ))}
             </fieldset>
