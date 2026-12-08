@@ -91,11 +91,27 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
           return
         }
 
-        const credencial = dados
-          ? cadastro
-            ? await createUserWithEmailAndPassword(auth, email, senha)
-            : await signInWithEmailAndPassword(auth, email, senha)
-          : await signInWithPopup(auth, new GoogleAuthProvider())
+        // Conta já existente (ex.: usuário interno com o mesmo e-mail): no cadastro, a senha atual dela comprova que é a pessoa.
+        let contaExistente = false
+        let credencial
+        if (dados && cadastro) {
+          try {
+            credencial = await createUserWithEmailAndPassword(auth, email, senha)
+          } catch (erro) {
+            if ((erro as { code?: string } | null)?.code !== 'auth/email-already-in-use') throw erro
+            try {
+              credencial = await signInWithEmailAndPassword(auth, email, senha)
+              contaExistente = true
+            } catch {
+              setMensagem({ erro: true, texto: 'Este e-mail já tem uma conta (por exemplo, o acesso interno). Digite a senha atual dessa conta para vincular o cadastro.' })
+              return
+            }
+          }
+        } else {
+          credencial = dados
+            ? await signInWithEmailAndPassword(auth, email, senha)
+            : await signInWithPopup(auth, new GoogleAuthProvider())
+        }
 
         if (cadastro && dados) {
           const pessoa = { nome: String(dados.get('nome') ?? ''), cpf: String(dados.get('cpf') ?? ''), telefone: String(dados.get('telefone') ?? '') }
@@ -103,7 +119,7 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
           const registro = codigoIndicacao ? await registrarIndicadoPortal(idToken, codigoIndicacao, pessoa) : await registrarClientePortal(idToken, pessoa)
           if ('erro' in registro) {
             // Desfaz a conta criada para a pessoa poder corrigir os dados e tentar de novo.
-            await credencial.user.delete().catch(() => {})
+            if (!contaExistente) await credencial.user.delete().catch(() => {})
             setMensagem({ erro: true, texto: registro.erro })
             return
           }
