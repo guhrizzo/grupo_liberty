@@ -43,9 +43,8 @@ describe('extrato na Área do Cliente', () => {
     consultarMovimentos.mockResolvedValue({ docs: [] })
   })
 
-  it('exige autenticação e módulo habilitado antes de consultar a posição', async () => {
-    clienteAutenticado.mockResolvedValueOnce(null).mockResolvedValueOnce({ documento: 'titular', cadastro: { modulos: [] } })
-    expect(await carregarExtratoCliente('posicao')).toBeNull()
+  it('exige autenticação antes de consultar a posição (o módulo é aberto a qualquer cliente logado)', async () => {
+    clienteAutenticado.mockResolvedValueOnce(null)
     expect(await carregarExtratoCliente('posicao')).toBeNull()
     expect(consultarPosicao).not.toHaveBeenCalled()
   })

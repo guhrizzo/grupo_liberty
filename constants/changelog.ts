@@ -24,6 +24,43 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-investimento-em-carros',
+    date: '2026-12-08',
+    title: 'Investimento em carros',
+    tag: 'novo',
+    items: [
+      'Em Investimentos > Investimento em carros, cadastre um carro com nome, placa, até 5 fotos, meta de captação, aporte mínimo e prazo do retorno estimado em dias.',
+      'O cliente escolhe quanto quer investir e resgata em 30 dias ou no ato da venda. O pagamento do aporte é feito pelo Mercado Pago.',
+      'Rendimento configurável por carro: 10% na primeira rodada do investidor e 8% nas demais, em cada tipo de resgate.',
+      'Você acompanha os aportes, marca o carro como vendido e registra o resgate pago. Cada anúncio tem um botão para compartilhar o link.',
+      'A aba Investimentos agora aparece para qualquer cliente logado na Área do Cliente, sem precisar liberar o módulo no cadastro.',
+    ],
+  },
+  {
+    id: '2026-12-08-pacotes-e-servicos-mercado-pago',
+    date: '2026-12-08',
+    title: 'Pacotes e serviços com pagamento pelo Mercado Pago',
+    tag: 'novo',
+    items: [
+      'Na Área do Cliente, o antigo Pós-venda virou "Pacotes e serviços": Segurança (R$ 99/mês), Quitação (R$ 897 à vista ou R$ 87/mês) e Rastreamento (R$ 47,90/mês).',
+      'O cliente contrata direto e paga pelo Mercado Pago. O serviço é ativado quando o pagamento é confirmado, sem proposta manual.',
+      'Cada pacote tem exemplo antes de contratar e um painel de acompanhamento depois: movimentações e risco, negociações e projeção de quitação, e mapa de rastreamento.',
+      'No painel interno, você atualiza o acompanhamento e informa o identificador do rastreador nos contratos de Rastreamento.',
+      'Contratos antigos, com proposta e cobrança pelo Asaas, continuam como estavam.',
+    ],
+  },
+  {
+    id: '2026-12-08-login-por-cpf-e-primeiro-acesso',
+    date: '2026-12-08',
+    title: 'Login por CPF e primeiro acesso por SMS',
+    tag: 'melhoria',
+    items: [
+      'Na Área do Cliente, o cliente pode entrar com CPF e senha, além de e-mail e Google.',
+      'No primeiro acesso, ele informa o CPF, confirma o código enviado por SMS para o celular cadastrado e escolhe o e-mail e a senha que quiser.',
+      'No cadastro do cliente do portal, passou a existir o campo de telefone, que precisa ser o mesmo celular usado no SMS.',
+    ],
+  },
+  {
     id: '2026-11-27-indicadores-indique-e-ganhe',
     date: '2026-11-27',
     title: 'Indicadores do Indique e ganhe',

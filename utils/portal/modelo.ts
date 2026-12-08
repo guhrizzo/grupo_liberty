@@ -28,7 +28,13 @@ export const atalhosPortal = [
   { id: 'perfil-portal', nome: 'Meu perfil' },
 ] as const
 
+/** Módulos abertos a qualquer cliente logado, sem precisar liberar no cadastro. */
+export const MODULOS_ABERTOS: readonly ModuloPortal[] = ['investimentos']
+
+export const modulosDoCliente = (modulos: ModuloPortal[]): ModuloPortal[] => [...new Set([...modulos, ...MODULOS_ABERTOS])]
+
 export function idsMenuPortal(modulos: ModuloPortal[]) {
+  modulos = modulosDoCliente(modulos)
   return [
     ...atalhosPortal.map(({ id }) => id),
     ...modulosPortal.filter(({ id }) => modulos.includes(id)).map(({ id }) => `modulo-${id}`),

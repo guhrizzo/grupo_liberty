@@ -2,6 +2,7 @@ import 'server-only'
 import { adminDb } from '@/utils/firebase/admin'
 import { formatosDocumento } from './documento'
 import { clienteAutenticado } from './acesso'
+import { modulosDoCliente } from './modelo'
 
 const texto = (valor: unknown) => typeof valor === 'string' ? valor.trim() : ''
 
@@ -65,7 +66,7 @@ export async function carregarPainelCliente({ incluirFotos = false } = {}) {
 
   return {
     nome: cliente.nome,
-    modulos: cliente.cadastro.modulos,
+    modulos: modulosDoCliente(cliente.cadastro.modulos),
     veiculos: [...veiculos].map(([id, nome]) => ({ id, nome, foto: fotos.get(id) ?? null })),
     registros,
   }

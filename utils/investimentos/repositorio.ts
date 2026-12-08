@@ -30,7 +30,8 @@ async function extrato(ref: FirebaseFirestore.DocumentReference) {
 
 export async function clienteComInvestimentos() {
   const cliente = await clienteAutenticado()
-  return cliente?.cadastro.modulos.includes('investimentos') ? cliente : null
+  // Investimentos é aberto a qualquer cliente logado (MODULOS_ABERTOS).
+  return cliente ?? null
 }
 
 export async function carregarInvestimentosCliente() {

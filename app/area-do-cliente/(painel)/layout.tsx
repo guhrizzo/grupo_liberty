@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { clienteAutenticado } from '@/utils/portal/acesso'
 import { lerTemaPortal } from '@/utils/portal/tema'
+import { modulosDoCliente } from '@/utils/portal/modelo'
 import NavegacaoCliente from '../NavegacaoCliente'
 
 export default async function LayoutPainelCliente({ children }: { children: React.ReactNode }) {
@@ -14,7 +15,7 @@ export default async function LayoutPainelCliente({ children }: { children: Reac
       foto={cliente.foto}
       ordemInicial={cliente.cadastro.ordemMenu ?? []}
       temaInicial={await lerTemaPortal()}
-      modulos={cliente.cadastro.modulos}
+      modulos={modulosDoCliente(cliente.cadastro.modulos)}
     >
       {children}
     </NavegacaoCliente>
