@@ -24,6 +24,15 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-modulos-largura-visao-geral',
+    date: '2026-12-09',
+    title: 'Cards de módulos com a mesma largura dos de cima',
+    tag: 'correcao',
+    items: [
+      'Na Visão geral, quando o cliente tem 2 módulos (por exemplo sem Quitação), os cards se dividem na largura toda, alinhados com Seus veículos e Contratos e operações.',
+    ],
+  },
+  {
     id: '2026-12-09-clientes-portal-sem-checkbox-quitacao',
     date: '2026-12-09',
     title: 'Clientes do portal sem opção de Quitação',

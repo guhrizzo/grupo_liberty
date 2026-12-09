@@ -73,7 +73,7 @@ export default async function PainelClientePage() {
       {modulos.length > 0 && (
         <section aria-labelledby="modulos-portal">
           <h2 id="modulos-portal" className="mb-4 text-xl font-semibold">Seus módulos</h2>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className={`grid gap-4 sm:grid-cols-2 ${modulos.length === 2 || modulos.length === 4 ? '' : 'lg:grid-cols-3'}`}>
             {modulos.map(({ id, nome, descricao }) => {
               const { href, acao, Icone } = linksModulos[id]
 
