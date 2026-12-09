@@ -139,7 +139,8 @@ export default function FormCarroInvestimento({ carro, onConcluido, onCancelar }
           </div>
         </div>
       </fieldset>
-      <div className="flex justify-end gap-3 pt-2">
+      {/* Fixo no fundo do modal: os botões ficam à vista mesmo com o formulário rolado (-6 desfaz o padding do Modal). */}
+      <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 flex justify-end gap-3 border-t border-neutral-200 bg-white px-6 py-4 neon-theme:border-[var(--color-line)] neon-theme:bg-[var(--color-bg-1)] adobe-dark:border-adobe-line adobe-dark:bg-adobe-bg-2">
         <Button type="button" variant="secondary" onClick={onCancelar}>Cancelar</Button>
         <Button type="submit" loading={pendente}>{carro ? 'Salvar alterações' : 'Abrir captação'}</Button>
       </div>

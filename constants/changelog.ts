@@ -24,6 +24,15 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-botao-salvar-fixo-carro-investimento',
+    date: '2026-12-09',
+    title: 'Botão de salvar fixo no cadastro de carro para investimento',
+    tag: 'melhoria',
+    items: [
+      'Ao abrir ou editar um carro em Investimentos, os botões Cancelar e Salvar alterações ficam fixos no fundo da janela, sem precisar rolar até o fim.',
+    ],
+  },
+  {
     id: '2026-12-09-vitrine-fotos-e-link',
     date: '2026-12-09',
     title: 'Vitrine de investimentos: todas as fotos e link limpo',
