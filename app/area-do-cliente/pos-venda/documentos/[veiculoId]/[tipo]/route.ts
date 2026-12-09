@@ -1,5 +1,6 @@
 import { adminStorage } from '@/utils/firebase/admin'
 import { clienteAutenticado } from '@/utils/portal/acesso'
+import { contaConfiavel } from '@/utils/portal/modelo'
 import { obterDocClienteDoComprador } from '@/utils/veiculos/documentos-cliente'
 import { tipoDocClienteValido } from '@/utils/veiculos/documentos-cliente-modelo'
 
@@ -13,7 +14,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ vei
 
   const cliente = await clienteAutenticado()
   if (!cliente) return indisponivel()
-  const documento = await obterDocClienteDoComprador(veiculoId, tipo, cliente.documento)
+  const documento = await obterDocClienteDoComprador(veiculoId, tipo, cliente.documento, contaConfiavel(cliente.cadastro))
   if (!documento) return indisponivel()
 
   try {

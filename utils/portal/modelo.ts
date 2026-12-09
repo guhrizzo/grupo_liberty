@@ -40,3 +40,7 @@ export function idsMenuPortal(modulos: ModuloPortal[]) {
     ...modulosPortal.filter(({ id }) => modulos.includes(id)).map(({ id }) => `modulo-${id}`),
   ]
 }
+
+/** Conta cujo dono já foi conferido: criada pela equipe, primeiro acesso por SMS ou celular confirmado. Autocadastro puro não é. */
+export const contaConfiavel = (cadastro: { origem?: string; primeiroAcessoEm?: string; celularConfirmadoEm?: string }) =>
+  cadastro.origem !== 'autocadastro' || !!cadastro.primeiroAcessoEm || !!cadastro.celularConfirmadoEm

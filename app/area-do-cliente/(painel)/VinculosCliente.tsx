@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { IconCar, IconFileDescription } from '@tabler/icons-react'
 import { carregarPainelCliente } from '@/utils/portal/painel'
 import { clienteAutenticado } from '@/utils/portal/acesso'
+import { contaConfiavel } from '@/utils/portal/modelo'
 import { carregarCarrosComprador } from '@/utils/veiculos/documentos-cliente'
 import MeusCarros from './MeusCarros'
 
@@ -28,7 +29,7 @@ export default async function VinculosCliente({ secao }: { secao: keyof typeof s
 
   // Carros comprados na Liberty (CPF do comprador no veículo): aparecem sem precisar de módulo liberado.
   const cliente = secao === 'veiculos' ? await clienteAutenticado() : null
-  const comprados = cliente ? await carregarCarrosComprador(cliente.documento) : []
+  const comprados = cliente ? await carregarCarrosComprador(cliente.documento, contaConfiavel(cliente.cadastro)) : []
   const { titulo, descricao, vazio, Icone } = secoes[secao]
   const veiculos = new Map(painel.veiculos.map(({ id, nome }) => [id, nome]))
   const itens = secao === 'veiculos'

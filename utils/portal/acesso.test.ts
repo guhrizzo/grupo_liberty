@@ -42,6 +42,7 @@ vi.mock('@/utils/firebase/admin', () => ({
   },
 }))
 
+import { contaConfiavel } from './modelo'
 import { chaveHash, clienteAutenticado, encerrarSessaoPortal, iniciarSessaoPortal } from './acesso'
 
 const email = 'cliente@example.test'
@@ -122,5 +123,16 @@ describe('sessão da Área do Cliente', () => {
     await encerrarSessaoPortal()
     fake.cookies.set(cookieSessao, sessao)
     expect(await clienteAutenticado()).toBeNull()
+  })
+})
+
+describe('contaConfiavel', () => {
+  it('autocadastro só é confiável depois de conferir o celular', () => {
+    expect(contaConfiavel({ origem: 'autocadastro' })).toBe(false)
+    expect(contaConfiavel({ origem: 'autocadastro', celularConfirmadoEm: '2026-12-09' })).toBe(true)
+    expect(contaConfiavel({ origem: 'autocadastro', primeiroAcessoEm: '2026-12-09' })).toBe(true)
+  })
+  it('conta criada pela equipe é confiável', () => {
+    expect(contaConfiavel({})).toBe(true)
   })
 })

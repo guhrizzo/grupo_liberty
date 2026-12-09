@@ -1,7 +1,8 @@
 import { IconCar, IconDownload } from '@tabler/icons-react'
+import ConfirmarCelular from './ConfirmarCelular'
 import type { DocClienteResumo, PrazoQuitacao } from '@/utils/veiculos/documentos-cliente-modelo'
 
-export type CarroCliente = { id: string; nome: string; placa: string; prazo: PrazoQuitacao; docs: DocClienteResumo[] }
+export type CarroCliente = { id: string; nome: string; placa: string; prazo: PrazoQuitacao; docs: DocClienteResumo[]; docsBloqueados: boolean }
 
 const dataLonga = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' })
 const dataDia = (iso: string) => dataLonga.format(new Date(`${iso}T12:00:00-03:00`))
@@ -24,7 +25,7 @@ export default function MeusCarros({ carros, titulo = 'Meu carro' }: { carros: C
     <section aria-labelledby="meus-carros" className="space-y-3">
       <h2 id="meus-carros" className="text-xl font-semibold">{titulo}</h2>
       <ul className="grid gap-4 md:grid-cols-2">
-        {carros.map(({ id, nome, placa, prazo, docs }) => {
+        {carros.map(({ id, nome, placa, prazo, docs, docsBloqueados }) => {
           const resumo = prazo && !('quitado' in prazo) ? textoPrazo(prazo) : null
           return (
             <li key={id} className="space-y-4 rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-5">
@@ -52,7 +53,9 @@ export default function MeusCarros({ carros, titulo = 'Meu carro' }: { carros: C
 
               <div>
                 <p className="mb-1 text-sm text-[var(--portal-secundario)]">Documentos</p>
-                {docs.length ? (
+                {docsBloqueados ? (
+                  <ConfirmarCelular />
+                ) : docs.length ? (
                   <ul className="space-y-1.5">
                     {docs.map(({ tipo, nome: rotulo }) => (
                       <li key={tipo}>

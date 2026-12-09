@@ -8,7 +8,8 @@ import { enviarRedefinicaoPortal } from '@/utils/email/send-redefinicao-portal'
 import { atalhosPortal, idsMenuPortal, modulosPortal, normalizarEmail } from '@/utils/portal/modelo'
 import { rateLimit } from '@/utils/rate-limit'
 import { adminAuth, adminDb } from '@/utils/firebase/admin'
-import { normalizarTelefone, telefoneE164 } from '@/utils/portal/telefone'
+import { mesmoTelefone, normalizarTelefone, telefoneE164 } from '@/utils/portal/telefone'
+import { telefonesDosVeiculos } from '@/utils/veiculos/documentos-cliente'
 import { titularComTelefone } from '@/utils/portal/primeiro-acesso'
 import { converterPorLogin, registrarIndicado, type ResultadoRegistro } from '@/utils/indicacoes/servidor'
 import { chaveHash, chavesPortal, clienteAutenticado, clientesPortal, encerrarSessaoPortal, iniciarSessaoPortal, tokenPortal, type CadastroPortal } from '@/utils/portal/acesso'
@@ -246,5 +247,39 @@ export async function concluirPrimeiroAcesso(idToken: string, valorDocumento: st
   } catch {
     if (criado) await adminAuth.deleteUser(criado).catch(() => {})
     return { erro: 'Não foi possível concluir o primeiro acesso. Tente novamente.' }
+  }
+}
+
+/** Passo 1 da confirmação do celular (contrato e CRLV): o número digitado precisa ser o que a equipe cadastrou no veículo. */
+export async function verificarCelularDocumentos(valorTelefone: string) {
+  const cliente = await clienteAutenticado()
+  const telefone = normalizarTelefone(valorTelefone)
+  if (!cliente || !telefone) return { erro: 'Informe um celular com DDD válido.' }
+  if (!(await limitePrimeiroAcesso(cliente.documento, 5))) return { erro: 'Muitas tentativas. Aguarde 15 minutos e tente novamente.' }
+  const telefones = await telefonesDosVeiculos(cliente.documento).catch(() => [])
+  if (!telefones.some((t) => mesmoTelefone(t, telefone))) {
+    return { erro: 'Esse celular não é o que a Liberty tem no seu cadastro. Confira o número ou fale com a equipe.' }
+  }
+  return { sucesso: true as const, telefone: telefoneE164(telefone) }
+}
+
+/** Passo final: o código SMS já foi confirmado no Firebase; o servidor confere o número de novo e marca a conta como conferida. */
+export async function confirmarCelularDocumentos(idToken: string) {
+  const cliente = await clienteAutenticado()
+  if (!cliente || typeof idToken !== 'string' || !idToken || idToken.length > 8192) return { erro: 'Não foi possível confirmar. Tente novamente.' }
+  if (!(await limitePrimeiroAcesso(cliente.documento, 10))) return { erro: 'Muitas tentativas. Aguarde 15 minutos e tente novamente.' }
+  try {
+    const identidade = await adminAuth.verifyIdToken(idToken, true)
+    if (identidade.firebase.sign_in_provider !== 'phone' || Date.now() / 1000 - identidade.auth_time > 10 * 60) {
+      return { erro: 'O código expirou. Peça um novo SMS.' }
+    }
+    const telefones = await telefonesDosVeiculos(cliente.documento)
+    if (!telefones.some((t) => mesmoTelefone(t, identidade.phone_number))) return { erro: 'Esse celular não é o que a Liberty tem no seu cadastro.' }
+    await clientesPortal().doc(cliente.documento).update({ 'portal.celularConfirmadoEm': new Date().toISOString() })
+    // A conta de celular só serve para provar a posse do número.
+    await adminAuth.deleteUser(identidade.uid).catch(() => {})
+    return { sucesso: true as const }
+  } catch {
+    return { erro: 'Não foi possível confirmar agora. Tente novamente.' }
   }
 }

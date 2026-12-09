@@ -26,6 +26,11 @@ export interface CadastroPortal {
   ativo: boolean
   versao: string
   modulos: ModuloPortal[]
+  /** 'autocadastro' = a própria pessoa criou a conta (CPF e celular não conferidos). */
+  origem?: string
+  primeiroAcessoEm?: string
+  /** Celular confirmado por SMS e igual ao do veículo: libera contrato e CRLV. */
+  celularConfirmadoEm?: string
   ordemMenu?: string[]
   perfil?: Omit<PerfilPortal, 'cpfResponsavel'> & { cpfResponsavelCifrado?: string }
 }

@@ -24,6 +24,16 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-documentos-exigem-celular-confirmado',
+    date: '2026-12-09',
+    title: 'Contrato e CRLV só para quem confirma o celular',
+    tag: 'melhoria',
+    items: [
+      'Contas criadas pelo próprio cliente (Cadastro) só veem o contrato de venda e o CRLV depois de confirmar, por SMS, o celular que a Liberty tem no cadastro do veículo.',
+      'O carro e o prazo para quitar continuam aparecendo normalmente. Contas criadas pela equipe ou por Primeiro acesso já liberam os documentos.',
+    ],
+  },
+  {
     id: '2026-12-09-login-interno-avisa-cliente',
     date: '2026-12-09',
     title: 'Login interno orienta o cliente',

@@ -33,7 +33,8 @@ export async function prazoQuitacaoVeiculo(veiculoId: string) {
 }
 
 /** Arquivo do comprador: só libera se o CPF do comprador cadastrado no veículo for o do cliente logado. */
-export async function obterDocClienteDoComprador(veiculoId: string, tipo: TipoDocCliente, documento: string) {
+export async function obterDocClienteDoComprador(veiculoId: string, tipo: TipoDocCliente, documento: string, confiavel: boolean) {
+  if (!confiavel) return null
   const [veiculo, doc] = await adminDb.getAll(adminDb.collection('veiculos').doc(veiculoId), docsCliente().doc(idDocCliente(veiculoId, tipo)))
   if (compradorDoVeiculo(veiculo.data())?.documento !== documento) return null
   const path = doc.get('storagePath')
@@ -48,7 +49,7 @@ export async function obterDocClienteDoComprador(veiculoId: string, tipo: TipoDo
 }
 
 /** Carros do cliente (CPF do comprador no veículo, vendido ou não): dados, prazo e documentos. Independe dos módulos do portal. */
-export async function carregarCarrosComprador(documento: string) {
+export async function carregarCarrosComprador(documento: string, confiavel: boolean) {
   const chave = chaveComprador(documento)
   if (!chave) return []
   const estoque = await adminDb.collection('veiculos').where('portalPosVendaChave', '==', chave)
@@ -59,7 +60,18 @@ export async function carregarCarrosComprador(documento: string) {
   })
   const carros = await Promise.all(vendas.map(async ({ id, nome, placa, data }) => {
     const [docs, prazo] = await Promise.all([listarDocsCliente(id), prazoQuitacaoVeiculo(id)])
-    return { id, nome, placa, data, docs, prazo }
+    // Contrato e CRLV só para conta conferida; sem isso o cliente é convidado a confirmar o celular.
+    return { id, nome, placa, data, docs: confiavel ? docs : [], docsBloqueados: !confiavel && docs.length > 0, prazo }
   }))
   return carros.sort((a, b) => b.data.localeCompare(a.data))
+}
+
+/** Celulares cadastrados pela equipe na aba Comprador dos veículos deste CPF (nunca os que a própria pessoa informou no portal). */
+export async function telefonesDosVeiculos(documento: string) {
+  const chave = chaveComprador(documento)
+  if (!chave) return []
+  const estoque = await adminDb.collection('veiculos').where('portalPosVendaChave', '==', chave)
+    .select('cpfCliente', 'terceiro', 'telefoneCliente').get()
+  return estoque.docs.flatMap((doc) =>
+    compradorDoVeiculo(doc.data())?.documento === documento && typeof doc.get('telefoneCliente') === 'string' ? [String(doc.get('telefoneCliente'))] : [])
 }

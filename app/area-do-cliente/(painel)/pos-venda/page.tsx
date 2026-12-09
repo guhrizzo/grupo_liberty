@@ -5,6 +5,7 @@ import { servicosInclusos } from '@/utils/pos-venda/modelo'
 import { carregarCatalogo } from '@/utils/pos-venda/catalogo'
 import { sincronizarContratoMP } from '@/utils/pos-venda/mercadopago'
 import { idPosVendaValido } from '@/utils/pos-venda/modelo'
+import { contaConfiavel } from '@/utils/portal/modelo'
 import { carregarCarrosComprador } from '@/utils/veiculos/documentos-cliente'
 import PainelPosVendaCliente from './PainelPosVendaCliente'
 import MeusCarros from '../MeusCarros'
@@ -23,7 +24,7 @@ export default async function PosVendaClientePage({ searchParams }: { searchPara
     return [acompanharServicosAtivos(cliente.documento, veiculo.id, veiculo.vinculo, ativos).then((retorno) => [veiculo.id, retorno] as const)]
   })))
 
-  const carros = await carregarCarrosComprador(cliente.documento)
+  const carros = await carregarCarrosComprador(cliente.documento, contaConfiavel(cliente.cadastro))
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-5 py-9 sm:px-8 sm:py-14">
