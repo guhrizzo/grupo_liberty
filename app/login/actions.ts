@@ -32,8 +32,8 @@ export async function login(_prev: LoginResult, formData: FormData): Promise<Log
       const errorData = await res.json()
       const message = errorData.error?.message || 'Credenciais inválidas'
       let friendlyMessage = 'Erro ao realizar login.'
-      if (message === 'INVALID_PASSWORD' || message === 'EMAIL_NOT_FOUND') {
-        friendlyMessage = 'E-mail ou senha incorretos.'
+      if (message === 'INVALID_PASSWORD' || message === 'EMAIL_NOT_FOUND' || message === 'INVALID_LOGIN_CREDENTIALS') {
+        friendlyMessage = 'E-mail ou senha incorretos. Se você é cliente, entre pela Área do Cliente.'
       } else if (message === 'USER_DISABLED') {
         friendlyMessage = 'Esta conta foi desativada.'
       } else {

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState, useEffect, useState, useSyncExternalStore, useTransition } from 'react'
 import {
   IconMail,
@@ -330,6 +331,13 @@ export default function LoginForm({
             </Button>
           </>
         )}
+
+        <p className="text-center text-xs text-neutral-500">
+          É cliente da Liberty?{' '}
+          <Link href="/area-do-cliente/entrar" className="font-semibold text-liberty-deep underline underline-offset-2 hover:text-liberty focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-liberty">
+            Acesse a Área do Cliente
+          </Link>
+        </p>
       </form>
   )
 

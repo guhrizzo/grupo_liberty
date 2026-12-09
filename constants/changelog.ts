@@ -24,6 +24,16 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-login-interno-avisa-cliente',
+    date: '2026-12-09',
+    title: 'Login interno orienta o cliente',
+    tag: 'correcao',
+    items: [
+      'Na tela de login do sistema interno, a mensagem de erro agora vem em português ("E-mail ou senha incorretos") e indica a Área do Cliente.',
+      'Foi adicionado um link "Acesse a Área do Cliente" abaixo do botão Entrar.',
+    ],
+  },
+  {
     id: '2026-12-09-meus-veiculos-carros-comprados',
     date: '2026-12-09',
     title: 'Carro comprado aparece em Meus veículos',
