@@ -24,6 +24,26 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-busca-propostas-por-carro',
+    date: '2026-12-09',
+    title: 'Busca de propostas por carro',
+    tag: 'melhoria',
+    items: [
+      'Em Propostas registradas, a busca agora encontra também pela marca, modelo ou placa do carro, além do nome do cliente.',
+    ],
+  },
+  {
+    id: '2026-12-09-avisos-em-modal',
+    date: '2026-12-09',
+    title: 'Confirmações em janelas do sistema',
+    tag: 'melhoria',
+    items: [
+      'As perguntas de confirmação (cancelar contrato, excluir carro, negativar cliente, estornar lançamento e outras) agora abrem uma janela do próprio sistema, no tema claro ou escuro, em vez do aviso do navegador.',
+      'Ao compartilhar um anúncio sem permissão para copiar, o link aparece numa janela para você copiar.',
+      'Corrigida a linha branca que aparecia no topo dos cartões de propostas registradas no tema escuro.',
+    ],
+  },
+  {
     id: '2026-12-08-investimento-em-carros',
     date: '2026-12-08',
     title: 'Investimento em carros',

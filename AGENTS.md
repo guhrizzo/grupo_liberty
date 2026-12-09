@@ -16,3 +16,7 @@ Os campos de seleção (selects) devem ter CSS próprio, alinhado ao tema claro 
 ## Alertas e confirmações
 
 Nunca usar `alert()`, `confirm()` ou `prompt()` do navegador em nenhuma parte do site. Use sempre modais próprios (com tema claro/escuro, foco visível e fechar com Esc) para avisos, confirmações e entradas.
+
+## Changelog
+
+Toda alteração visível neste projeto (nova função, melhoria ou correção) entra no changelog (`constants/changelog.ts`) no mesmo commit da mudança. Veja o cabeçalho do arquivo para o formato. Vale para todos os projetos da Liberty: cada um mantém o seu changelog.

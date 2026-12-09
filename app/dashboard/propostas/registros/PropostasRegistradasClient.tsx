@@ -116,7 +116,10 @@ export default function PropostasRegistradasClient({
   const filtered = useMemo(() => {
     const q = searchNome.trim().toLowerCase()
     return propostas.filter((p) => {
-      if (q && !p.nome.toLowerCase().includes(q)) return false
+      if (q) {
+        const alvo = `${p.nome} ${p.veiculo_marca} ${p.veiculo_modelo} ${p.veiculo_placa ?? ''}`.toLowerCase()
+        if (!alvo.includes(q)) return false
+      }
       if (selectedMonth && mesKey(p.created_at) !== selectedMonth) return false
       if (statusFiltro && p.status !== statusFiltro) return false
       if (motivoFiltro) {
@@ -369,7 +372,7 @@ export default function PropostasRegistradasClient({
             type="text"
             value={searchNome}
             onChange={(e) => setSearchNome(e.target.value)}
-            placeholder="Buscar por cliente..."
+            placeholder="Buscar por cliente, carro ou placa..."
             className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none transition-colors"
           />
         </div>
