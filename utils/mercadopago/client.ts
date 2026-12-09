@@ -23,7 +23,12 @@ async function chamar<T>(caminho: string, opcoes: { metodo?: string; corpo?: unk
     body: opcoes.corpo ? JSON.stringify(opcoes.corpo) : undefined,
     cache: 'no-store',
   })
-  if (!resposta.ok) throw new MercadoPagoError(resposta.status, `Mercado Pago respondeu ${resposta.status}.`)
+  if (!resposta.ok) {
+    // Só mensagem e código do erro (nunca o corpo enviado), para o log mostrar o motivo da recusa.
+    const detalhe = await resposta.json().catch(() => null) as { message?: string; error?: string; cause?: { code?: string | number; description?: string }[] } | null
+    const motivo = [detalhe?.message ?? detalhe?.error, ...(detalhe?.cause ?? []).map((c) => `${c.code ?? ''} ${c.description ?? ''}`.trim())].filter(Boolean).join(' | ')
+    throw new MercadoPagoError(resposta.status, `Mercado Pago respondeu ${resposta.status}${motivo ? `: ${motivo}` : ''}.`)
+  }
   return (await resposta.json()) as T
 }
 

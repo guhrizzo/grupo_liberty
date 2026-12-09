@@ -91,7 +91,9 @@ export async function contratarPacote(cliente: ClientePosVenda, veiculoId: strin
     if (!assinatura.init_point) throw new Error('Sem link de pagamento.')
     await ref.update({ 'mp.preapprovalId': assinatura.id, 'mp.initPoint': assinatura.init_point })
     return { url: assinatura.init_point }
-  } catch {
+  } catch (e) {
+    // Sem este log o motivo real (resposta do Mercado Pago) se perde e só a mensagem genérica chega à tela.
+    console.error('[pos-venda] falha ao cobrar no Mercado Pago:', e instanceof Error ? e.message : e)
     await liberarContrato(ref.id)
     return { erro: 'Não foi possível abrir o pagamento agora. Tente novamente em instantes.' }
   }
