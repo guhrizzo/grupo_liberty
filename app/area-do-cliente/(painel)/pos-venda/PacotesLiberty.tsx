@@ -77,7 +77,7 @@ const primario = `${botao} bg-[var(--portal-acao)] text-[var(--portal-acao-texto
 const secundario = `${botao} border border-[var(--portal-borda)] hover:bg-[var(--portal-selecao)]`
 const detalhes = `${botao} gap-2 border border-[color-mix(in_srgb,var(--portal-link)_55%,transparent)] bg-[color-mix(in_srgb,var(--portal-link)_10%,transparent)] text-[var(--portal-link)] hover:bg-[color-mix(in_srgb,var(--portal-link)_20%,transparent)]`
 
-export default function PacotesLiberty({ pendente, indisponiveis, semVeiculo, onContratar, chavePublica, documento, onPagar, onConferir }: {
+export default function PacotesLiberty({ pendente, indisponiveis, semVeiculo, onContratar, chavePublica, documento, veiculoNome, onPagar, onConferir }: {
   pendente: boolean
   indisponiveis: ReadonlySet<string>
   semVeiculo: boolean
@@ -85,6 +85,7 @@ export default function PacotesLiberty({ pendente, indisponiveis, semVeiculo, on
   /** Chave pública do Mercado Pago: com ela o pagamento é feito aqui mesmo; sem ela, abre o link do Mercado Pago. */
   chavePublica?: string
   documento?: string
+  veiculoNome?: string
   onPagar?: (pacote: PacoteId, modalidade: Modalidade, autorizaRastreamento: boolean, pagamento: PagamentoCheckout) => Promise<ResultadoCheckout>
   onConferir?: (contratoId: string) => Promise<{ ativo: boolean; cancelado: boolean }>
 }) {
@@ -173,21 +174,18 @@ export default function PacotesLiberty({ pendente, indisponiveis, semVeiculo, on
         )}
       </dialog>
       <dialog ref={dialogoContrato} onClose={() => { setContratando(undefined); setPagando(false) }} onClick={(e) => { if (e.target === dialogoContrato.current) dialogoContrato.current?.close() }}
-        aria-labelledby="contrato-titulo" className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-0 text-[var(--portal-texto,inherit)] backdrop:bg-black/60">
+        aria-labelledby="contrato-titulo" className={`m-auto rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-0 text-[var(--portal-texto,inherit)] backdrop:bg-black/60 ${pagando && noSite ? 'w-[min(64rem,calc(100vw-2rem))] overflow-hidden' : 'w-[min(30rem,calc(100vw-2rem))]'}`}>
         {contratando && (() => {
           const id = contratando.id as PacoteId
           const modalidades = Object.keys(PACOTES[id].modalidades) as Modalidade[]
           const valor = valorDoPacote(id, modalidade) ?? 0
           const falta = id === 'rastreamento' && !autoriza
           if (pagando && noSite) return (
-            <div className="max-h-[90vh] space-y-4 overflow-y-auto p-7">
-              <div className="flex items-start justify-between gap-3">
-                <h3 id="contrato-titulo" className="text-lg font-semibold">Pagamento · {contratando.nome}</h3>
-                <button type="button" aria-label="Fechar" className={`${secundario} !min-h-9 !px-2`} onClick={() => dialogoContrato.current?.close()}><IconX size={18} aria-hidden /></button>
-              </div>
-              <CheckoutPacote nome={contratando.nome} valor={valor} modalidade={modalidade} chavePublica={chavePublica!} documento={documento!}
+            <div className="max-h-[92vh] overflow-y-auto">
+              <CheckoutPacote nome={contratando.nome} destaques={contratando.destaques} Icone={contratando.icone} valor={valor} modalidade={modalidade} chavePublica={chavePublica!} documento={documento!}
+                veiculo={veiculoNome}
                 onPagar={(pagamento) => onPagar!(id, modalidade, autoriza, pagamento)} onConferir={onConferir!}
-                onVoltar={() => setPagando(false)} onConcluir={() => dialogoContrato.current?.close()} />
+                onVoltar={() => setPagando(false)} onFechar={() => dialogoContrato.current?.close()} onConcluir={() => dialogoContrato.current?.close()} />
             </div>
           )
           return (

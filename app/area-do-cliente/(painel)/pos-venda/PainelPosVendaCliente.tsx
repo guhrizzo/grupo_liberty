@@ -71,7 +71,7 @@ export default function PainelPosVendaCliente({ veiculos, contratos, acompanhame
         }} options={veiculos.map(({ id, nome, placa }) => ({ value: id, label: placa ? `${nome} · ${placa}` : nome }))} />
       </div>
       {mensagem && <p role={mensagem.erro ? 'alert' : 'status'} className={`text-sm ${mensagem.erro ? 'text-[var(--portal-erro)]' : 'text-[var(--portal-link)]'}`}>{mensagem.texto}</p>}
-      <PacotesLiberty pendente={pendente} semVeiculo={false} indisponiveis={ocupados} chavePublica={chavePublica} documento={documento}
+      <PacotesLiberty pendente={pendente} semVeiculo={false} indisponiveis={ocupados} chavePublica={chavePublica} documento={documento} veiculoNome={veiculo ? (veiculo.placa ? `${veiculo.nome} · ${veiculo.placa}` : veiculo.nome) : undefined}
         onPagar={(pacote, modalidade, autoriza, pagamento) => pagarPacotePosVenda(veiculoId, pacote, modalidade, autoriza, pagamento)}
         onConferir={situacaoPagamentoPosVenda}
         onContratar={(pacote, modalidade, autoriza) => executar(() => contratarPacotePosVenda(veiculoId, pacote, modalidade, autoriza), 'Redirecionando para o pagamento…')} />

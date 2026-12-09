@@ -50,6 +50,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'Ao contratar um pacote, o cliente paga sem sair da Área do Cliente: Pix (QR Code e copia e cola), cartão de crédito (com parcelas no pagamento à vista) e boleto.',
       'A assinatura mensal é paga com cartão, e a tela confirma o pagamento sozinha assim que o Mercado Pago aprova.',
+      'Visual em dois painéis (resumo do pedido e pagamento), com as bandeiras aceitas (Visa, Mastercard, Elo e American Express) e exemplos nos campos do cartão.',
       'Enquanto a chave pública do Mercado Pago não estiver configurada, o botão continua levando ao link de pagamento do Mercado Pago.',
       'Na Visão geral, os cards Seus veículos e Contratos e operações ficaram sem o ícone no título.',
     ],
