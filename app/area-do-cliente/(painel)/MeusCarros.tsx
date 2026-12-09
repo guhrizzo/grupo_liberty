@@ -1,8 +1,9 @@
+import Image from 'next/image'
 import { IconCar, IconDownload } from '@tabler/icons-react'
 import ConfirmarCelular from './ConfirmarCelular'
 import type { DocClienteResumo, PrazoQuitacao } from '@/utils/veiculos/documentos-cliente-modelo'
 
-export type CarroCliente = { id: string; nome: string; placa: string; prazo: PrazoQuitacao; docs: DocClienteResumo[]; docsBloqueados: boolean }
+export type CarroCliente = { id: string; nome: string; placa: string; prazo: PrazoQuitacao; docs: DocClienteResumo[]; docsBloqueados: boolean; foto?: string | null }
 
 const dataLonga = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' })
 const dataDia = (iso: string) => dataLonga.format(new Date(`${iso}T12:00:00-03:00`))
@@ -25,10 +26,18 @@ export default function MeusCarros({ carros, titulo = 'Meu carro' }: { carros: C
     <section aria-labelledby="meus-carros" className="space-y-3">
       <h2 id="meus-carros" className="text-xl font-semibold">{titulo}</h2>
       <ul className="grid gap-4 md:grid-cols-2">
-        {carros.map(({ id, nome, placa, prazo, docs, docsBloqueados }) => {
+        {carros.map(({ id, nome, placa, prazo, docs, docsBloqueados, foto }) => {
           const resumo = prazo && !('quitado' in prazo) ? textoPrazo(prazo) : null
           return (
-            <li key={id} className="space-y-4 rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-5">
+            <li key={id} className="overflow-hidden rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)]">
+              <div className="relative grid aspect-video place-items-center bg-[var(--portal-lateral)] text-[var(--portal-secundario)]">
+                {foto ? (
+                  <Image src={foto} alt={nome} fill unoptimized referrerPolicy="no-referrer" className="object-contain" />
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-sm"><IconCar size={28} aria-hidden /><span>Foto indisponível</span></div>
+                )}
+              </div>
+              <div className="space-y-4 p-5">
               <div className="flex items-start gap-3">
                 <IconCar size={24} aria-hidden className="mt-0.5 shrink-0 text-[var(--portal-link)]" />
                 <div className="min-w-0">
@@ -72,6 +81,7 @@ export default function MeusCarros({ carros, titulo = 'Meu carro' }: { carros: C
                 ) : (
                   <p className="text-sm text-[var(--portal-secundario)]">A equipe ainda não disponibilizou os documentos.</p>
                 )}
+              </div>
               </div>
             </li>
           )

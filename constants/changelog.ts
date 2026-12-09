@@ -24,6 +24,15 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-foto-do-carro-do-comprador',
+    date: '2026-12-09',
+    title: 'Foto do carro para o comprador',
+    tag: 'correcao',
+    items: [
+      'Em Meus veículos e em Pacotes e serviços, o card do carro do comprador agora mostra a foto do veículo.',
+    ],
+  },
+  {
     id: '2026-12-09-usuario-interno-senha-nao-some',
     date: '2026-12-09',
     title: 'Usuário interno novo mantém a senha ao entrar com Google',

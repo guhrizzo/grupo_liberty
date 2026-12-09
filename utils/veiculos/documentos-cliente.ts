@@ -48,20 +48,24 @@ export async function obterDocClienteDoComprador(veiculoId: string, tipo: TipoDo
   return { path, contentType, ext }
 }
 
+/** Primeira foto utilizável (https ou caminho local), como na lista de Meus veículos. */
+const primeiraFoto = (fotos: unknown) =>
+  Array.isArray(fotos) ? fotos.find((url): url is string => typeof url === 'string' && (/^https:\/\//i.test(url) || /^\/(?![\/])/.test(url))) ?? null : null
+
 /** Carros do cliente (CPF do comprador no veículo, vendido ou não): dados, prazo e documentos. Independe dos módulos do portal. */
 export async function carregarCarrosComprador(documento: string, confiavel: boolean) {
   const chave = chaveComprador(documento)
   if (!chave) return []
   const estoque = await adminDb.collection('veiculos').where('portalPosVendaChave', '==', chave)
-    .select('cpfCliente', 'terceiro', 'vendidoEm', 'updated_at', 'created_at', 'marca', 'modelo', 'ano', 'placa').get()
+    .select('cpfCliente', 'terceiro', 'vendidoEm', 'updated_at', 'created_at', 'marca', 'modelo', 'ano', 'placa', 'fotos').get()
   const vendas = estoque.docs.flatMap((doc) => {
     const venda = compradorDoVeiculo(doc.data())
-    return venda?.documento === documento ? [{ id: doc.id, nome: venda.nome, placa: venda.placa, data: venda.data }] : []
+    return venda?.documento === documento ? [{ id: doc.id, nome: venda.nome, placa: venda.placa, data: venda.data, foto: primeiraFoto(doc.get('fotos')) }] : []
   })
-  const carros = await Promise.all(vendas.map(async ({ id, nome, placa, data }) => {
+  const carros = await Promise.all(vendas.map(async ({ id, nome, placa, data, foto }) => {
     const [docs, prazo] = await Promise.all([listarDocsCliente(id), prazoQuitacaoVeiculo(id)])
     // Contrato e CRLV só para conta conferida; sem isso o cliente é convidado a confirmar o celular.
-    return { id, nome, placa, data, docs: confiavel ? docs : [], docsBloqueados: !confiavel && docs.length > 0, prazo }
+    return { id, nome, placa, data, foto, docs: confiavel ? docs : [], docsBloqueados: !confiavel && docs.length > 0, prazo }
   }))
   return carros.sort((a, b) => b.data.localeCompare(a.data))
 }
