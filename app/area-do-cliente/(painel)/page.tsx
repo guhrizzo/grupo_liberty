@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
-import { IconArrowRight, IconBuildingBank, IconCar, IconFileDescription, IconGift, IconLifebuoy, IconReceipt } from '@tabler/icons-react'
+import { IconArrowRight, IconBuildingBank, IconCar, IconGift, IconLifebuoy, IconReceipt } from '@tabler/icons-react'
 import { carregarPainelCliente } from '@/utils/portal/painel'
 import { clienteAutenticado } from '@/utils/portal/acesso'
 import { carregarCarrosComprador } from '@/utils/veiculos/documentos-cliente'
@@ -15,7 +15,6 @@ const linksModulos = {
 }
 
 const cartaoResumo = 'flex min-w-0 scroll-mt-16 flex-col rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-5 sm:p-6'
-const iconeResumo = 'grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--portal-link)_12%,transparent)] text-[var(--portal-link)]'
 const linkResumo = 'group mt-5 flex min-h-11 items-center justify-between gap-3 rounded-sm border-t border-[var(--portal-divisor)] pt-2 text-sm font-semibold text-[var(--portal-link)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--portal-foco)]'
 
 export default async function PainelClientePage() {
@@ -39,7 +38,7 @@ export default async function PainelClientePage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section id="veiculos-portal" className={cartaoResumo} aria-labelledby="titulo-veiculos-portal">
-          <h2 id="titulo-veiculos-portal" className="flex items-center gap-3 text-lg font-semibold"><span className={iconeResumo}><IconCar aria-hidden size={21} /></span> Seus veículos</h2>
+          <h2 id="titulo-veiculos-portal" className="text-lg font-semibold">Seus veículos</h2>
           {veiculos.length > 0 ? (
             <ul className="mt-4 flex-1 divide-y divide-[var(--portal-divisor)]">
               {veiculos.slice(0, 3).map(({ id, nome, foto }) => (
@@ -55,7 +54,7 @@ export default async function PainelClientePage() {
           <Link href="/area-do-cliente/veiculos" className={linkResumo}>Ver meus veículos <IconArrowRight aria-hidden size={18} className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" /></Link>
         </section>
         <section id="registros-portal" className={cartaoResumo} aria-labelledby="titulo-registros-portal">
-          <h2 id="titulo-registros-portal" className="flex items-center gap-3 text-lg font-semibold"><span className={iconeResumo}><IconFileDescription aria-hidden size={21} /></span> Contratos e operações</h2>
+          <h2 id="titulo-registros-portal" className="text-lg font-semibold">Contratos e operações</h2>
           {painel.registros.length > 0 ? (
             <ul className="mt-4 flex-1 divide-y divide-[var(--portal-divisor)]">
               {painel.registros.slice(0, 3).map(({ id, titulo, detalhe, veiculo, veiculoId }) => (

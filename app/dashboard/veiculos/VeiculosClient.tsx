@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { IconPlus, IconUpload, IconX, IconCar, IconCash, IconSearch, IconLoader2, IconArrowsMaximize, IconFileText, IconTrash, IconAlertTriangle } from '@tabler/icons-react'
+import { IconPlus, IconUpload, IconX, IconCar, IconCash, IconSearch, IconLoader2, IconArrowsMaximize, IconFileText, IconTrash, IconAlertTriangle, IconArrowLeft, IconArrowRight, IconStar } from '@tabler/icons-react'
 import LoadingBar from '../../components/LoadingBar'
 import PhotoLightbox from '../../components/PhotoLightbox'
 import SeletorVisualizacao from '../../components/SeletorVisualizacao'
@@ -563,6 +563,17 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
         URL.revokeObjectURL(copy[index].url)
       }
       copy.splice(index, 1)
+      return copy
+    })
+  }
+
+  /** Reordenar sem arrastar: o toque no celular não dispara o arrastar-e-soltar do navegador. */
+  const movePhoto = (from: number, to: number) => {
+    setPhotos(prev => {
+      if (to < 0 || to >= prev.length) return prev
+      const copy = [...prev]
+      const [moved] = copy.splice(from, 1)
+      copy.splice(to, 0, moved)
       return copy
     })
   }
@@ -2570,6 +2581,37 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                             Capa
                           </span>
                         )}
+                        {index > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); movePhoto(index, 0) }}
+                            aria-label={`Tornar a foto ${index + 1} a capa`}
+                            title="Tornar capa"
+                            className="absolute top-1.5 left-1.5 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white transition-opacity hover:bg-black/80 sm:h-7 sm:w-7"
+                          >
+                            <IconStar size={14} stroke={2.5} />
+                          </button>
+                        )}
+                        <div className="absolute bottom-1 right-1 z-10 flex gap-1">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            onClick={(e) => { e.stopPropagation(); movePhoto(index, index - 1) }}
+                            aria-label={`Mover a foto ${index + 1} para antes`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 disabled:cursor-not-allowed disabled:opacity-30 sm:h-7 sm:w-7"
+                          >
+                            <IconArrowLeft size={14} stroke={2.5} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === photos.length - 1}
+                            onClick={(e) => { e.stopPropagation(); movePhoto(index, index + 1) }}
+                            aria-label={`Mover a foto ${index + 1} para depois`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 disabled:cursor-not-allowed disabled:opacity-30 sm:h-7 sm:w-7"
+                          >
+                            <IconArrowRight size={14} stroke={2.5} />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -2577,7 +2619,7 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                 {photos.length > 1 && (
                   <p className="mt-2 text-[11px] text-neutral-400 flex items-center gap-1">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 3h1M9 9h1M9 15h1M9 21h1M15 3h1M15 9h1M15 15h1M15 21h1" strokeLinecap="round"/></svg>
-                    Arraste as fotos para reordenar. A primeira imagem será a capa.
+                    Arraste as fotos ou use as setas para reordenar. A primeira imagem será a capa. A estrela torna a foto a capa.
                   </p>
                 )}
               </div>

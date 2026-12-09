@@ -24,6 +24,27 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-fotos-veiculo-celular',
+    date: '2026-12-09',
+    title: 'Editar a ordem das fotos do veículo no celular',
+    tag: 'melhoria',
+    items: [
+      'No Editar veículo, cada foto ganhou setas para mover para antes ou depois e uma estrela para tornar a foto a capa, porque arrastar não funciona no toque do celular.',
+    ],
+  },
+  {
+    id: '2026-12-09-checkout-transparente-mercado-pago',
+    date: '2026-12-09',
+    title: 'Checkout dentro do site para os pacotes',
+    tag: 'novo',
+    items: [
+      'Ao contratar um pacote, o cliente paga sem sair da Área do Cliente: Pix (QR Code e copia e cola), cartão de crédito (com parcelas no pagamento à vista) e boleto.',
+      'A assinatura mensal é paga com cartão, e a tela confirma o pagamento sozinha assim que o Mercado Pago aprova.',
+      'Enquanto a chave pública do Mercado Pago não estiver configurada, o botão continua levando ao link de pagamento do Mercado Pago.',
+      'Na Visão geral, os cards Seus veículos e Contratos e operações ficaram sem o ícone no título.',
+    ],
+  },
+  {
     id: '2026-12-09-modulos-largura-visao-geral',
     date: '2026-12-09',
     title: 'Cards de módulos com a mesma largura dos de cima',
