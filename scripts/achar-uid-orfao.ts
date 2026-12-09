@@ -2,8 +2,8 @@
 import 'dotenv/config'
 import { adminAuth, adminDb } from './firebase-admin'
 
-const CAMPOS = ['uid', 'userId', 'user_id', 'criadoPorUid', 'responsavelUid', 'created_by', 'criadoPor', 'responsavel']
-const COLECOES = ['ponto_registros', 'tarefas', 'transacoes', 'veiculos', 'propostas', 'processos', 'auditoria', 'notificacoes_email', 'device_logins', 'feedback', 'manutencoes', 'contratos', 'anuncios']
+const CAMPOS = ['uid', 'userId', 'user_id', 'criadoPorUid', 'responsavelUid', 'created_by', 'criadoPor', 'responsavel', 'vendedor_uid', 'fechada_por_uid']
+const COLECOES = ['ponto_registros', 'tarefas', 'transacoes', 'veiculos', 'propostas', 'processos', 'auditoria', 'notificacoes_email', 'device_logins', 'feedback', 'manutencoes', 'contratos', 'anuncios', 'propostas_registradas']
 
 async function main() {
   const vivos = new Set<string>()
