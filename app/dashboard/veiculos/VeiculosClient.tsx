@@ -25,6 +25,7 @@ import {
 } from '../../components/ui'
 import { formatCurrency, formatKm, formatDate, formatDateTime } from '@/utils/format'
 import VeiculoDetalhesModal from './VeiculoDetalhesModal'
+import DocumentosComprador from './DocumentosComprador'
 import { casaBusca } from '@/utils/busca'
 import { SEGURO_STATUS, type ResumoSeguro } from '../seguro/types'
 import type { ResumoVeiculo } from './resumo-types'
@@ -1568,6 +1569,13 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                     error={fieldErrors.telefoneCliente}
                   />
                 </div>
+                {editingId ? (
+                  <DocumentosComprador veiculoId={editingId} />
+                ) : (
+                  <p className="mt-6 text-xs text-neutral-500">
+                    Salve o veículo para enviar o contrato de venda e o CRLV do comprador.
+                  </p>
+                )}
               </div>
 
               {/* ─── Veículo ────────────────────────────────────────── */}

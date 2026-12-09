@@ -24,6 +24,17 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-documentos-e-prazo-do-carro-do-cliente',
+    date: '2026-12-09',
+    title: 'Contrato, CRLV e prazo do carro na Área do Cliente',
+    tag: 'novo',
+    items: [
+      'Na aba Comprador do veículo, dá para enviar o contrato de venda e o CRLV (PDF ou imagem, até 4 MB).',
+      'Em Pacotes e serviços, o cliente vê o carro dele (marca, modelo, ano e placa) e baixa o contrato de venda e o CRLV, ligados ao CPF do comprador.',
+      'O cliente também vê quantas parcelas faltam e até quando tem para quitar, calculado pelas parcelas da venda no Financeiro.',
+    ],
+  },
+  {
     id: '2026-12-09-busca-propostas-por-carro',
     date: '2026-12-09',
     title: 'Busca de propostas por carro',
