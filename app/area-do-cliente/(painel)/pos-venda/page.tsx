@@ -34,7 +34,7 @@ export default async function PosVendaClientePage({ searchParams }: { searchPara
       </header>
       <MeusCarros carros={carros} />
       <PainelPosVendaCliente veiculos={veiculos.map(({ id, nome, placa }) => ({ id, nome, placa }))} contratos={contratos} acompanhamentos={acompanhamentos} catalogo={catalogo}
-        chavePublica={process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY || undefined} documento={cliente.documento} />
+        chavePublica={(process.env.MERCADOPAGO_PUBLIC_KEY || process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY || undefined)} documento={cliente.documento} />
     </main>
   )
 }

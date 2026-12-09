@@ -24,6 +24,13 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-logo-404-escuro',
+    date: '2026-12-09',
+    title: 'Logo branco na página de erro 404 no tema escuro',
+    tag: 'melhoria',
+    items: ['A página "Esse veículo deu carona pra fora do nosso estoque" agora mostra o logo branco no tema escuro.'],
+  },
+  {
     id: '2026-12-09-fotos-veiculo-envio-menor',
     date: '2026-12-09',
     title: 'Envio de fotos do veículo mais leve e confiável',

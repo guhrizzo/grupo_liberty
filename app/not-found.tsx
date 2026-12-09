@@ -2,13 +2,15 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { IconArrowLeft } from '@tabler/icons-react'
 import LOGO_LIBERTY from '@/app/public/logo-liberty-car-blue.png'
+import LOGO_LIBERTY_BRANCO from '@/app/public/logo-liberty-car-white.png'
 import { Button } from './components/ui'
 
 export default function NotFound() {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-neutral-50">
       <div className="max-w-md w-full text-center space-y-5">
-        <Image src={LOGO_LIBERTY} alt="Liberty Car" priority className="mx-auto h-auto w-40" />
+        <Image src={LOGO_LIBERTY} alt="Liberty Car" priority className="mx-auto h-auto w-40 adobe-dark:hidden" />
+        <Image src={LOGO_LIBERTY_BRANCO} alt="Liberty Car" priority className="mx-auto hidden h-auto w-40 adobe-dark:block" />
         <div>
           <p className="text-[10px] font-extrabold uppercase tracking-[0.25em] text-liberty">
             Erro 404
