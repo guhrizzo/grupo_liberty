@@ -10,6 +10,7 @@ import { clienteComPosVenda, contratosPosVenda, registrarSolicitacao, veiculosPo
 import { vendaPosVenda } from '@/utils/pos-venda/vinculo'
 import { cancelarContratoMP, contratarPacote, contratoEhMP, sincronizarContratoMP } from '@/utils/pos-venda/mercadopago'
 import { modalidadeValida, pacoteValido } from '@/utils/pos-venda/pacotes'
+import { pagamentoCheckoutValido, type ResultadoCheckout } from '@/utils/pos-venda/checkout-modelo'
 
 function atualizarPaginas() {
   revalidatePath('/area-do-cliente/pos-venda')
@@ -88,4 +89,31 @@ export async function conferirPagamentoPosVenda(id: string) {
   } catch {
     return { erro: 'Não foi possível conferir agora. Tente novamente em instantes.' }
   }
+}
+
+/** Checkout transparente: cobra no próprio site. O valor vem do pacote no servidor; do navegador vêm só o método e o token do cartão. */
+export async function pagarPacotePosVenda(veiculoId: string, pacote: string, modalidade: string, autorizaRastreamento: boolean, pagamento: unknown): Promise<ResultadoCheckout> {
+  const cliente = await clienteComPosVenda()
+  if (!cliente || !idPosVendaValido(veiculoId) || !pacoteValido(pacote) || !modalidadeValida(modalidade)) return { erro: 'Contratação inválida.' }
+  const dados = pagamentoCheckoutValido(pagamento, modalidade)
+  if (!dados) return { erro: 'Confira os dados do pagamento e tente de novo.' }
+  if (planoDoServico(await carregarCatalogo(), pacote === 'seguranca' ? 'juridico' : pacote)?.disponivel === false) return { erro: 'Este serviço não está disponível no momento.' }
+  const resposta = await contratarPacote(cliente, veiculoId, pacote, modalidade, autorizaRastreamento === true, dados)
+  atualizarPaginas()
+  return { erro: resposta.erro, contratoId: resposta.contratoId, aprovado: resposta.aprovado, pix: resposta.pix, boleto: resposta.boleto }
+}
+
+/** Usado pela tela do Pix e do boleto para saber se o pagamento já foi confirmado. */
+export async function situacaoPagamentoPosVenda(id: string): Promise<{ ativo: boolean; cancelado: boolean }> {
+  const cliente = await clienteComPosVenda()
+  if (!cliente || !idPosVendaValido(id)) return { ativo: false, cancelado: false }
+  try {
+    await sincronizarContratoMP(id, cliente.documento)
+  } catch {
+    // A confirmação também chega pelo webhook; a próxima conferência tenta de novo.
+  }
+  const contrato = (await contratosPosVenda().doc(id).get()).data() as ContratoPosVenda | undefined
+  if (contrato?.documento !== cliente.documento) return { ativo: false, cancelado: false }
+  if (contrato.situacao === 'ativo') atualizarPaginas()
+  return { ativo: contrato.situacao === 'ativo', cancelado: contrato.situacao === 'cancelado' }
 }

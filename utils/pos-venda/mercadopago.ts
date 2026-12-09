@@ -2,11 +2,12 @@ import 'server-only'
 import { adminDb } from '@/utils/firebase/admin'
 import { URL_SITE } from '@/utils/notificacoes/modelo'
 import {
-  buscarAssinaturaMP, buscarCobrancaAssinaturaMP, buscarPagamentoMP, cancelarAssinaturaMP, criarAssinaturaMP, criarPreferenciaMP,
+  buscarAssinaturaMP, buscarCobrancaAssinaturaMP, buscarPagamentoMP, cancelarAssinaturaMP, criarAssinaturaCartaoMP, criarAssinaturaMP, criarPagamentoMP, criarPreferenciaMP,
   mercadoPagoHabilitado, pagamentosPorReferenciaMP, type PagamentoMP,
 } from '@/utils/mercadopago/client'
 import { tratarPagamentoInvestimento } from '@/utils/investimentos/carros'
 import { tokenPortal } from '@/utils/portal/acesso'
+import { mensagemRecusa, type PagamentoCheckout, type ResultadoCheckout } from './checkout-modelo'
 import { avisarCancelamento, avisarCobranca, avisarContratacao } from './avisos'
 import { hojePosVenda, idPosVendaValido, nomeServico, pagoPosVenda, type ContratoPosVenda } from './modelo'
 import { PACOTES, rotuloModalidade, statusMensalidade, termosPacote, valorDoPacote, type Modalidade, type PacoteId } from './pacotes'
@@ -47,7 +48,7 @@ async function cancelarPendentes(documento: string, veiculoId: string, servico: 
 }
 
 /** Cria o contrato aguardando pagamento e devolve o link do checkout do Mercado Pago. */
-export async function contratarPacote(cliente: ClientePosVenda, veiculoId: string, pacote: PacoteId, modalidade: Modalidade, autorizaRastreamento: boolean) {
+export async function contratarPacote(cliente: ClientePosVenda, veiculoId: string, pacote: PacoteId, modalidade: Modalidade, autorizaRastreamento: boolean, pagamento?: PagamentoCheckout): Promise<{ erro?: string; url?: string } & ResultadoCheckout> {
   if (!mercadoPagoHabilitado()) return { erro: 'O pagamento online ainda não está disponível. Fale com a equipe Liberty.' }
   const valor = valorDoPacote(pacote, modalidade)
   const { servico, nome } = PACOTES[pacote]
@@ -80,6 +81,7 @@ export async function contratarPacote(cliente: ClientePosVenda, veiculoId: strin
   try {
     const email = cliente.cadastro.email
     const titulo = `${nome}${modalidade === 'avista' ? '' : ' (mensal)'}`
+    if (pagamento) return await pagarNoSite(ref.id, cliente, { titulo, valor: valor / 100, modalidade, pagamento })
     if (modalidade === 'avista') {
       const pref = await criarPreferenciaMP({ referencia: ref.id, titulo, valor: valor / 100, email, urlRetorno: urlRetorno(ref.id), urlNotificacao: `${urlBase()}/api/mercadopago/webhook` })
       await ref.update({ 'mp.preferenceId': pref.id, 'mp.initPoint': pref.init_point })
@@ -93,6 +95,55 @@ export async function contratarPacote(cliente: ClientePosVenda, veiculoId: strin
     await liberarContrato(ref.id)
     return { erro: 'Não foi possível abrir o pagamento agora. Tente novamente em instantes.' }
   }
+}
+
+/** Checkout transparente: cobra no próprio site (Pix, boleto ou cartão) e devolve o que a tela precisa mostrar. */
+async function pagarNoSite(id: string, cliente: ClientePosVenda, d: { titulo: string; valor: number; modalidade: Modalidade; pagamento: PagamentoCheckout }): Promise<ResultadoCheckout> {
+  const email = cliente.cadastro.email
+  const [nome, ...resto] = String(cliente.nome || 'Cliente').trim().split(/\s+/)
+  const pagador = {
+    email, nome: nome || 'Cliente', sobrenome: resto.join(' ') || 'Liberty',
+    tipoDocumento: cliente.documento.length > 11 ? 'CNPJ' as const : 'CPF' as const, documento: cliente.documento,
+  }
+  const p = d.pagamento
+
+  if (d.modalidade === 'mensal') {
+    if (p.metodo !== 'cartao') throw new Error('A assinatura mensal só aceita cartão.')
+    const assinatura = await criarAssinaturaCartaoMP({ referencia: id, motivo: d.titulo, valor: d.valor, email, urlRetorno: urlRetorno(id), token: p.token })
+    await contratosPosVenda().doc(id).update({ 'mp.preapprovalId': assinatura.id })
+    if (assinatura.status === 'authorized') {
+      await sincronizarContratoMP(id, cliente.documento)
+      return { contratoId: id, aprovado: true }
+    }
+    await liberarContrato(id)
+    return { erro: 'O cartão não foi autorizado para a assinatura. Tente outro cartão.' }
+  }
+
+  const pago = await criarPagamentoMP({
+    referencia: id, descricao: d.titulo, valor: d.valor, urlNotificacao: `${urlBase()}/api/mercadopago/webhook`, pagador,
+    metodo: p.metodo === 'cartao' ? p.bandeira : p.metodo === 'pix' ? 'pix' : 'bolbradesco',
+    ...(p.metodo === 'boleto' ? { endereco: p.endereco } : {}),
+    ...(p.metodo === 'cartao' ? { cartao: { token: p.token, parcelas: p.parcelas, emissor: p.emissor } } : {}),
+  })
+  await contratosPosVenda().doc(id).update({ 'mp.pagamentoId': String(pago.id) })
+
+  if (p.metodo === 'cartao') {
+    if (pago.status === 'approved') {
+      await sincronizarContratoMP(id, cliente.documento)
+      return { contratoId: id, aprovado: true }
+    }
+    if (pago.status === 'in_process' || pago.status === 'pending') return { contratoId: id }
+    await liberarContrato(id)
+    return { erro: mensagemRecusa(pago.status_detail) }
+  }
+  if (p.metodo === 'pix') {
+    const dados = pago.point_of_interaction?.transaction_data
+    if (!dados?.qr_code || !dados.qr_code_base64) throw new Error('Pix sem QR Code.')
+    return { contratoId: id, pix: { codigo: dados.qr_code, imagem: dados.qr_code_base64 } }
+  }
+  const url = pago.transaction_details?.external_resource_url ?? pago.point_of_interaction?.transaction_data?.ticket_url
+  if (!url) throw new Error('Boleto sem link.')
+  return { contratoId: id, boleto: { url, codigo: pago.barcode?.content ?? '' } }
 }
 
 async function ativar(id: string, contrato: ContratoPosVenda) {

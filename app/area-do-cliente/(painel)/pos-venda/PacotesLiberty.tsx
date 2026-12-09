@@ -5,6 +5,8 @@ import { PACOTES, rotuloModalidade, valorDoPacote, type Modalidade, type PacoteI
 import { formatCurrency } from '@/utils/format'
 import { demonstracaoQuitacao, demonstracaoSeguranca } from '@/utils/pos-venda/demonstracao'
 import RastreamentoCliente from '@/app/components/rastreamento/RastreamentoCliente'
+import CheckoutPacote from './CheckoutPacote'
+import type { PagamentoCheckout, ResultadoCheckout } from '@/utils/pos-venda/checkout-modelo'
 import SegurancaCliente from './acompanhar/SegurancaCliente'
 import QuitacaoCliente from './acompanhar/QuitacaoCliente'
 import { IconArrowRight, IconCheck, IconEye, IconX, IconMapPin, IconReceipt, IconShieldCheck } from '@tabler/icons-react'
@@ -75,19 +77,26 @@ const primario = `${botao} bg-[var(--portal-acao)] text-[var(--portal-acao-texto
 const secundario = `${botao} border border-[var(--portal-borda)] hover:bg-[var(--portal-selecao)]`
 const detalhes = `${botao} gap-2 border border-[color-mix(in_srgb,var(--portal-link)_55%,transparent)] bg-[color-mix(in_srgb,var(--portal-link)_10%,transparent)] text-[var(--portal-link)] hover:bg-[color-mix(in_srgb,var(--portal-link)_20%,transparent)]`
 
-export default function PacotesLiberty({ pendente, indisponiveis, semVeiculo, onContratar }: {
+export default function PacotesLiberty({ pendente, indisponiveis, semVeiculo, onContratar, chavePublica, documento, onPagar, onConferir }: {
   pendente: boolean
   indisponiveis: ReadonlySet<string>
   semVeiculo: boolean
   onContratar: (pacote: PacoteId, modalidade: Modalidade, autorizaRastreamento: boolean) => void
+  /** Chave pública do Mercado Pago: com ela o pagamento é feito aqui mesmo; sem ela, abre o link do Mercado Pago. */
+  chavePublica?: string
+  documento?: string
+  onPagar?: (pacote: PacoteId, modalidade: Modalidade, autorizaRastreamento: boolean, pagamento: PagamentoCheckout) => Promise<ResultadoCheckout>
+  onConferir?: (contratoId: string) => Promise<{ ativo: boolean; cancelado: boolean }>
 }) {
+  const [pagando, setPagando] = useState(false)
+  const noSite = !!(chavePublica && documento && onPagar && onConferir)
   const dialogoContrato = useRef<HTMLDialogElement>(null)
   const [contratando, setContratando] = useState<Pacote>()
   const [modalidade, setModalidade] = useState<Modalidade>('avista')
   const [autoriza, setAutoriza] = useState(false)
   const contratar = (p: Pacote) => {
     dialogo.current?.close()
-    setContratando(p); setAutoriza(false)
+    setContratando(p); setAutoriza(false); setPagando(false)
     setModalidade(p.id === 'quitacao' ? 'avista' : 'mensal')
     dialogoContrato.current?.showModal()
   }
@@ -163,17 +172,29 @@ export default function PacotesLiberty({ pendente, indisponiveis, semVeiculo, on
           </div>
         )}
       </dialog>
-      <dialog ref={dialogoContrato} onClose={() => setContratando(undefined)} onClick={(e) => { if (e.target === dialogoContrato.current) dialogoContrato.current?.close() }}
+      <dialog ref={dialogoContrato} onClose={() => { setContratando(undefined); setPagando(false) }} onClick={(e) => { if (e.target === dialogoContrato.current) dialogoContrato.current?.close() }}
         aria-labelledby="contrato-titulo" className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-0 text-[var(--portal-texto,inherit)] backdrop:bg-black/60">
         {contratando && (() => {
           const id = contratando.id as PacoteId
           const modalidades = Object.keys(PACOTES[id].modalidades) as Modalidade[]
           const valor = valorDoPacote(id, modalidade) ?? 0
           const falta = id === 'rastreamento' && !autoriza
+          if (pagando && noSite) return (
+            <div className="max-h-[90vh] space-y-4 overflow-y-auto p-7">
+              <div className="flex items-start justify-between gap-3">
+                <h3 id="contrato-titulo" className="text-lg font-semibold">Pagamento · {contratando.nome}</h3>
+                <button type="button" aria-label="Fechar" className={`${secundario} !min-h-9 !px-2`} onClick={() => dialogoContrato.current?.close()}><IconX size={18} aria-hidden /></button>
+              </div>
+              <CheckoutPacote nome={contratando.nome} valor={valor} modalidade={modalidade} chavePublica={chavePublica!} documento={documento!}
+                onPagar={(pagamento) => onPagar!(id, modalidade, autoriza, pagamento)} onConferir={onConferir!}
+                onVoltar={() => setPagando(false)} onConcluir={() => dialogoContrato.current?.close()} />
+            </div>
+          )
           return (
             <form method="post" className="max-h-[85vh] space-y-4 overflow-y-auto p-7" onSubmit={(e) => {
               e.preventDefault()
               if (falta) return
+              if (noSite) { setPagando(true); return }
               dialogoContrato.current?.close()
               onContratar(id, modalidade, autoriza)
             }}>
@@ -197,8 +218,8 @@ export default function PacotesLiberty({ pendente, indisponiveis, semVeiculo, on
               {id === 'rastreamento' && (
                 <label className="flex items-start gap-2 text-sm"><input required type="checkbox" className="mt-1" checked={autoriza} onChange={(e) => setAutoriza(e.target.checked)} /> Autorizo o monitoramento deste veículo conforme as condições da contratação.</label>
               )}
-              <p className="text-xs text-[var(--portal-secundario)]">Você será levado ao ambiente seguro do Mercado Pago para pagar. O serviço é ativado assim que o pagamento é confirmado.{modalidade === 'mensal' && ' Você pode cancelar quando quiser pelo portal.'}</p>
-              <button type="submit" disabled={pendente || falta} className={`${primario} w-full`}>Ir para o pagamento</button>
+              <p className="text-xs text-[var(--portal-secundario)]">{noSite ? 'Você paga aqui mesmo, em ambiente seguro do Mercado Pago.' : 'Você será levado ao ambiente seguro do Mercado Pago para pagar.'} O serviço é ativado assim que o pagamento é confirmado.{modalidade === 'mensal' && ' Você pode cancelar quando quiser pelo portal.'}</p>
+              <button type="submit" disabled={pendente || falta} className={`${primario} w-full`}>{noSite ? 'Continuar para o pagamento' : 'Ir para o pagamento'}</button>
             </form>
           )
         })()}

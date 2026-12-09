@@ -33,7 +33,8 @@ export default async function PosVendaClientePage({ searchParams }: { searchPara
         <p className="mt-2 text-[var(--portal-secundario)]">Conheça os pacotes Liberty Car e consulte serviços, propostas e mensalidades dos seus veículos.</p>
       </header>
       <MeusCarros carros={carros} />
-      <PainelPosVendaCliente veiculos={veiculos.map(({ id, nome, placa }) => ({ id, nome, placa }))} contratos={contratos} acompanhamentos={acompanhamentos} catalogo={catalogo} />
+      <PainelPosVendaCliente veiculos={veiculos.map(({ id, nome, placa }) => ({ id, nome, placa }))} contratos={contratos} acompanhamentos={acompanhamentos} catalogo={catalogo}
+        chavePublica={process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY || undefined} documento={cliente.documento} />
     </main>
   )
 }

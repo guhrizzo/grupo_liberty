@@ -58,6 +58,60 @@ export interface CobrancaAssinaturaMP {
   payment?: { id?: number | string; status?: string }
 }
 
+export interface PagamentoCriadoMP extends PagamentoMP {
+  point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string } }
+  transaction_details?: { external_resource_url?: string }
+  barcode?: { content?: string }
+}
+
+export interface DadosPagamentoMP {
+  referencia: string; descricao: string; valor: number; urlNotificacao: string
+  metodo: string
+  pagador: { email: string; nome: string; sobrenome: string; tipoDocumento: 'CPF' | 'CNPJ'; documento: string }
+  endereco?: { cep: string; rua: string; numero: string; bairro: string; cidade: string; uf: string }
+  cartao?: { token: string; parcelas: number; emissor?: string }
+}
+
+/** Pagamento do checkout transparente: Pix, boleto ou cartão (com o token gerado no navegador). */
+export const criarPagamentoMP = (d: DadosPagamentoMP) => chamar<PagamentoCriadoMP>('/v1/payments', {
+  chaveIdempotencia: `pagamento-${d.referencia}-${d.metodo}${d.cartao ? `-${d.cartao.token.slice(-8)}` : ''}`,
+  corpo: {
+    transaction_amount: d.valor,
+    description: d.descricao,
+    payment_method_id: d.metodo,
+    external_reference: d.referencia,
+    notification_url: d.urlNotificacao,
+    statement_descriptor: 'LIBERTY CAR',
+    payer: {
+      email: d.pagador.email,
+      first_name: d.pagador.nome,
+      last_name: d.pagador.sobrenome,
+      identification: { type: d.pagador.tipoDocumento, number: d.pagador.documento },
+      ...(d.endereco ? { address: {
+        zip_code: d.endereco.cep, street_name: d.endereco.rua, street_number: d.endereco.numero,
+        neighborhood: d.endereco.bairro, city: d.endereco.cidade, federal_unit: d.endereco.uf,
+      } } : {}),
+    },
+    ...(d.cartao ? { token: d.cartao.token, installments: d.cartao.parcelas, ...(d.cartao.emissor ? { issuer_id: d.cartao.emissor } : {}) } : {}),
+  },
+})
+
+/** Assinatura mensal paga com cartão, sem sair do site: a autorização vem do token do cartão. */
+export const criarAssinaturaCartaoMP = (dados: {
+  referencia: string; motivo: string; valor: number; email: string; urlRetorno: string; token: string
+}) => chamar<AssinaturaMP>('/preapproval', {
+  chaveIdempotencia: `assinatura-cartao-${dados.referencia}-${dados.token.slice(-8)}`,
+  corpo: {
+    reason: dados.motivo,
+    external_reference: dados.referencia,
+    payer_email: dados.email,
+    card_token_id: dados.token,
+    back_url: dados.urlRetorno,
+    status: 'authorized',
+    auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: dados.valor, currency_id: 'BRL' },
+  },
+})
+
 export interface PreferenciaMP {
   id: string
   init_point: string

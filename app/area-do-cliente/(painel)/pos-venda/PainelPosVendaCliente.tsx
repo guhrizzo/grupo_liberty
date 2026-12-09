@@ -13,7 +13,7 @@ import { PERIODICIDADES, type PlanoCatalogo } from '@/utils/pos-venda/catalogo-m
 import type { carregarPosVendaCliente } from '@/utils/pos-venda/repositorio'
 import type { acompanharServicosAtivos } from '@/utils/pos-venda/servicos'
 import PacotesLiberty from './PacotesLiberty'
-import { aceitarServicoPosVenda, cancelarServicoPosVenda, conferirPagamentoPosVenda, contratarPacotePosVenda } from './actions'
+import { aceitarServicoPosVenda, cancelarServicoPosVenda, conferirPagamentoPosVenda, contratarPacotePosVenda, pagarPacotePosVenda, situacaoPagamentoPosVenda } from './actions'
 import { confirmar } from '@/app/components/ui/DialogosGlobais'
 
 type Dados = Awaited<ReturnType<typeof carregarPosVendaCliente>>
@@ -26,11 +26,13 @@ const statusFinanceiro = (status: string) => pagoPosVenda(status) ? 'Pago' : ({
 }[status] ?? 'Em conferência')
 const statusProcesso: Record<string, string> = { em_andamento: 'Em andamento', concluido: 'Concluído', pendente: 'Pendente', arquivado: 'Arquivado' }
 
-export default function PainelPosVendaCliente({ veiculos, contratos, acompanhamentos }: {
+export default function PainelPosVendaCliente({ veiculos, contratos, acompanhamentos, chavePublica, documento }: {
   veiculos: Omit<Dados['veiculos'][number], 'vinculo'>[]
   contratos: Dados['contratos']
   acompanhamentos: Acompanhamentos
   catalogo: PlanoCatalogo[]
+  chavePublica?: string
+  documento: string
 }) {
   const [veiculoId, setVeiculoId] = useState(veiculos[0]?.id ?? '')
   const [mensagem, setMensagem] = useState<{ texto: string; erro: boolean }>()
@@ -69,7 +71,9 @@ export default function PainelPosVendaCliente({ veiculos, contratos, acompanhame
         }} options={veiculos.map(({ id, nome, placa }) => ({ value: id, label: placa ? `${nome} · ${placa}` : nome }))} />
       </div>
       {mensagem && <p role={mensagem.erro ? 'alert' : 'status'} className={`text-sm ${mensagem.erro ? 'text-[var(--portal-erro)]' : 'text-[var(--portal-link)]'}`}>{mensagem.texto}</p>}
-      <PacotesLiberty pendente={pendente} semVeiculo={false} indisponiveis={ocupados}
+      <PacotesLiberty pendente={pendente} semVeiculo={false} indisponiveis={ocupados} chavePublica={chavePublica} documento={documento}
+        onPagar={(pacote, modalidade, autoriza, pagamento) => pagarPacotePosVenda(veiculoId, pacote, modalidade, autoriza, pagamento)}
+        onConferir={situacaoPagamentoPosVenda}
         onContratar={(pacote, modalidade, autoriza) => executar(() => contratarPacotePosVenda(veiculoId, pacote, modalidade, autoriza), 'Redirecionando para o pagamento…')} />
       {doVeiculo.length > 0 && (
         <section aria-labelledby="meus-servicos" className="space-y-3">
