@@ -158,6 +158,7 @@ export async function carregarVitrineInvestimentos() {
   return carros.docs.map((d) => ({ id: d.id, ...(d.data() as CarroInvestimento) }))
     .map((c) => ({
       id: c.id, nome: c.nome, placa: mascararPlaca(c.placa), foto: c.foto ?? c.fotos?.[0] ?? null,
+      fotos: c.fotos?.length ? c.fotos : c.foto ? [c.foto] : [],
       metaCentavos: c.metaCentavos, minimoCentavos: c.minimoCentavos, captadoCentavos: c.captadoCentavos + c.reservadoCentavos,
       faltaCentavos: faltaCaptar(c), taxas: c.taxas.primeira, prazoEstimadoDias: prazoDoCarro(c),
     }))

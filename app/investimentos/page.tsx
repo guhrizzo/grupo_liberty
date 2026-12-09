@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import { IconArrowRight, IconCar, IconClockHour4 } from '@tabler/icons-react'
+import { IconArrowRight, IconClockHour4 } from '@tabler/icons-react'
 import PublicHeader from '@/app/components/PublicHeader'
+import FotosCarro from './FotosCarro'
 import CompartilharCarro from '@/app/components/investimentos/CompartilharCarro'
 import { carregarVitrineInvestimentos } from '@/utils/investimentos/carros'
 import { formatarPercentual, linkDoCarro } from '@/utils/investimentos/carros-modelo'
@@ -40,15 +41,8 @@ export default async function VitrineInvestimentosPage() {
         ) : (
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {carros.map((c) => (
-              <li key={c.id} className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white adobe-dark:border-adobe-line adobe-dark:bg-transparent">
-                <div className="relative aspect-16/10 overflow-hidden bg-neutral-100">
-                  {c.foto ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.foto} alt={c.nome} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-neutral-400"><IconCar size={36} aria-hidden /></div>
-                  )}
-                </div>
+              <li key={c.id} id={`carro-${c.id}`} className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white adobe-dark:border-adobe-line adobe-dark:bg-transparent">
+                <FotosCarro nome={c.nome} fotos={c.fotos} />
                 <div className="flex flex-1 flex-col gap-4 p-5">
                   <div>
                     <h2 className="text-lg font-bold leading-snug text-neutral-900 adobe-dark:text-adobe-text-hi">{c.nome}</h2>
@@ -70,7 +64,7 @@ export default async function VitrineInvestimentosPage() {
                     <Link href={linkDoCarro('', c.id)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-liberty px-4 py-2.5 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-liberty">
                       Investir <IconArrowRight size={16} aria-hidden />
                     </Link>
-                    <CompartilharCarro url={linkDoCarro(base, c.id)} nome={c.nome}
+                    <CompartilharCarro url={`${base.replace(/\/$/, '')}/investimentos#carro-${c.id}`} nome={c.nome}
                       className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-neutral-200 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:border-liberty hover:text-liberty adobe-dark:border-adobe-line adobe-dark:text-adobe-text-hi" />
                   </div>
                 </div>

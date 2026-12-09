@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { IconCheck, IconShare3 } from '@tabler/icons-react'
 import { mostrarTexto } from '@/app/components/ui/DialogosGlobais'
 
-/** Compartilha o link do anúncio: usa o menu nativo do celular quando existe, senão copia o link. */
-export default function CompartilharCarro({ url, nome, className }: { url: string; nome: string; className?: string }) {
+/** Compartilha só o link do anúncio (sem título nem texto): usa o menu nativo quando existe, senão copia o link. */
+export default function CompartilharCarro({ url, className }: { url: string; nome?: string; className?: string }) {
   const [copiado, setCopiado] = useState(false)
 
   async function compartilhar() {
-    const dados = { title: `Oportunidade Liberty Car · ${nome}`, text: `Oportunidade Liberty Car: ${nome}. Veja os detalhes pela Área do Cliente:`, url }
+    const dados = { url }
     try {
       if (typeof navigator.share === 'function' && navigator.canShare?.(dados) !== false) {
         await navigator.share(dados)

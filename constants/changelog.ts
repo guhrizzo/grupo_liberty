@@ -24,6 +24,16 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-vitrine-fotos-e-link',
+    date: '2026-12-09',
+    title: 'Vitrine de investimentos: todas as fotos e link limpo',
+    tag: 'melhoria',
+    items: [
+      'Na vitrine /investimentos dá para abrir a galeria com todas as fotos do carro (clicando na foto ou em "Ver todas as fotos").',
+      'Compartilhar agora envia só o link, sem título nem texto extra. Na vitrine, o link abre a própria vitrine no carro escolhido.',
+    ],
+  },
+  {
     id: '2026-12-09-vitrine-investimentos',
     date: '2026-12-09',
     title: 'Vitrine pública de investimentos em carros',
