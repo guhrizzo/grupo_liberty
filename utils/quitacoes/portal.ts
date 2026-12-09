@@ -10,7 +10,7 @@ import { chaveTitularQuitacao, compraQuitacao } from './vinculo'
 
 export async function listarQuitacoesCliente() {
   const cliente = await clienteAutenticado()
-  if (!cliente || !(await clienteTemQuitacaoContratada(cliente.documento))) return null
+  if (!cliente || !(await clienteTemQuitacaoContratada(cliente.documento, cliente.cadastro.email))) return null
   const chave = chaveTitularQuitacao(cliente.documento)
   if (!chave) return []
   const etapasConfig = await carregarEtapas()
@@ -52,7 +52,7 @@ export async function listarQuitacoesCliente() {
 
 export async function obterDocumentoQuitacaoCliente(veiculoId: string, tipo: TipoAnexo) {
   const cliente = await clienteAutenticado()
-  if (!cliente || !(await clienteTemQuitacaoContratada(cliente.documento))) return null
+  if (!cliente || !(await clienteTemQuitacaoContratada(cliente.documento, cliente.cadastro.email))) return null
 
   // Leituras no mesmo snapshot para autorizar a versão exata do anexo.
   return adminDb.runTransaction(async (tx) => {

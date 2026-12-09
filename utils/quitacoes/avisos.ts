@@ -25,7 +25,7 @@ export async function tentarAvisoQuitacao(id: string) {
 
     const cadastro = (await clientesPortal().doc(compra.documento).get()).get('portal') as CadastroPortal | undefined
     const email = normalizarEmail(cadastro?.email)
-    if (!cadastro?.ativo || !email || !(await clienteTemQuitacaoContratada(compra.documento))) {
+    if (!cadastro?.ativo || !email || !(await clienteTemQuitacaoContratada(compra.documento, email))) {
       await ref.update({ situacao: 'descartado' })
       return false
     }

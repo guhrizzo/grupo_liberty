@@ -24,7 +24,7 @@ export default async function EntrarPortalPage({ searchParams }: { searchParams:
   const destinoPermitido = destinos.find(({ rota }) => rota === destino)
   const cliente = await clienteAutenticado()
   if (cliente) {
-    redirect(destinoPermitido && (await modulosEfetivos(cliente.documento, cliente.cadastro.modulos)).includes(destinoPermitido.modulo)
+    redirect(destinoPermitido && (await modulosEfetivos(cliente.documento, cliente.cadastro.modulos, cliente.cadastro.email)).includes(destinoPermitido.modulo)
       ? `/area-do-cliente/${destinoPermitido.rota}${destinoPermitido.rota === 'investimentos' && carroValido ? `?carro=${carroValido}` : ''}`
       : '/area-do-cliente')
   }

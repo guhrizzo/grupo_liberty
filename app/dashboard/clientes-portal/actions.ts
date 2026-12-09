@@ -5,7 +5,7 @@ import { assertPageAccess } from '@/utils/permissions'
 import { formatosDocumento, normalizarDocumento } from '@/utils/portal/documento'
 import { chaveHash, chavesPortal, clientesPortal, tokenPortal, type CadastroPortal } from '@/utils/portal/acesso'
 import { normalizarTelefone } from '@/utils/portal/telefone'
-import { modulosPortal, normalizarEmail, type ModuloPortal } from '@/utils/portal/modelo'
+import { MODULOS_POR_CONTRATO, modulosPortal, normalizarEmail, type ModuloPortal } from '@/utils/portal/modelo'
 
 export interface DadosCliente {
   documento: string
@@ -62,7 +62,7 @@ export async function salvarClientePortal(_estado: EstadoCadastro, form: FormDat
   if (!documento || !email || !nome || nome.length > 120) return { erro: 'Informe documento, nome e e-mail válidos.' }
   if (form.get('confirmado') !== 'on') return { erro: 'Confirme o vínculo entre o e-mail e o titular.' }
 
-  const modulos = modulosPortal.filter(({ id }) => form.get(id) === 'on').map(({ id }) => id)
+  const modulos = modulosPortal.filter(({ id }) => !MODULOS_POR_CONTRATO.includes(id) && form.get(id) === 'on').map(({ id }) => id)
   const clienteRef = clientesPortal().doc(documento)
   const acessoRef = chavesPortal().doc(chaveHash(email))
 

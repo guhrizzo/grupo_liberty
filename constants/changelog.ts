@@ -24,6 +24,16 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-clientes-portal-sem-checkbox-quitacao',
+    date: '2026-12-09',
+    title: 'Clientes do portal sem opção de Quitação',
+    tag: 'melhoria',
+    items: [
+      'No cadastro de Clientes do portal, a opção Quitação saiu da lista de módulos: ela aparece sozinha para quem contrata o pacote.',
+      'A conta de teste da equipe continua vendo Quitação mesmo sem pacote.',
+    ],
+  },
+  {
     id: '2026-12-09-pacotes-publico-quitacao-por-contrato',
     date: '2026-12-09',
     title: 'Pacotes e serviços para todos; Quitação só para quem contratou',

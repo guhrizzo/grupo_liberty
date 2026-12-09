@@ -66,7 +66,7 @@ export async function carregarPainelCliente({ incluirFotos = false } = {}) {
 
   return {
     nome: cliente.nome,
-    modulos: await modulosEfetivos(cliente.documento, cliente.cadastro.modulos),
+    modulos: await modulosEfetivos(cliente.documento, cliente.cadastro.modulos, cliente.cadastro.email),
     veiculos: [...veiculos].map(([id, nome]) => ({ id, nome, foto: fotos.get(id) ?? null })),
     registros,
   }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { modulosPortal } from '@/utils/portal/modelo'
+import { MODULOS_POR_CONTRATO, modulosPortal } from '@/utils/portal/modelo'
 import { formatarDocumento } from '@/utils/portal/documento'
 import { buscarClientePortal, salvarClientePortal, type DadosCliente } from './actions'
 
@@ -46,7 +46,7 @@ function EditarCliente({ cliente: inicial }: { cliente: DadosCliente }) {
       </label>
       <fieldset className="space-y-3">
         <legend className="mb-2 text-sm font-semibold">Módulos exibidos no portal</legend>
-        {modulosPortal.map(({ id, nome }) => (
+        {modulosPortal.filter(({ id }) => !MODULOS_POR_CONTRATO.includes(id)).map(({ id, nome }) => (
           <label key={id} className="flex items-center gap-2 text-sm">
             <input name={id} type="checkbox" defaultChecked={cliente.modulos.includes(id)} /> {nome}
           </label>

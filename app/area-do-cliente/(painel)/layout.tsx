@@ -15,7 +15,7 @@ export default async function LayoutPainelCliente({ children }: { children: Reac
       foto={cliente.foto}
       ordemInicial={cliente.cadastro.ordemMenu ?? []}
       temaInicial={await lerTemaPortal()}
-      modulos={await modulosEfetivos(cliente.documento, cliente.cadastro.modulos)}
+      modulos={await modulosEfetivos(cliente.documento, cliente.cadastro.modulos, cliente.cadastro.email)}
     >
       {children}
     </NavegacaoCliente>
