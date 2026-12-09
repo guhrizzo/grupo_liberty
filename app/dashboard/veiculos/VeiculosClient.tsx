@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { comprimirFoto, FOTO_TAMANHO_MAX_ENVIO } from '@/utils/veiculos/comprimir-foto'
 import { IconPlus, IconUpload, IconX, IconCar, IconCash, IconSearch, IconLoader2, IconArrowsMaximize, IconFileText, IconTrash, IconAlertTriangle, IconArrowLeft, IconArrowRight, IconStar } from '@tabler/icons-react'
 import LoadingBar from '../../components/LoadingBar'
 import PhotoLightbox from '../../components/PhotoLightbox'
@@ -500,6 +501,7 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
   // Fotos
   const [photos, setPhotos] = useState<PhotoPreview[]>([])
   const [uploadProgress, setUploadProgress] = useState(false)
+  const [progressoFotos, setProgressoFotos] = useState('')
   const [isDragging, setIsDragging] = useState(false)
   // Reorder drag state
   const dragIndexRef = useRef<number | null>(null)
@@ -1020,22 +1022,33 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
     try {
       // 1. Upload das fotos NOVAS
       const newPhotos = photos.filter(p => !p.isExisting)
-      let photoUrls: string[] = []
+      const photoUrls: string[] = []
 
       if (newPhotos.length > 0) {
         setUploadProgress(true)
-        const photoFormData = new FormData()
-        newPhotos.forEach(p => photoFormData.append('photos', p.file!))
-
-        const uploadResult = await uploadVehiclePhotos(photoFormData)
-        setUploadProgress(false)
-
-        if (uploadResult.error) {
-          setMessage({ type: 'error', text: uploadResult.error })
-          setLoading(false)
-          return
+        // Uma foto por requisição, já reduzida no aparelho: fotos de celular juntas passavam do limite do servidor.
+        for (const [i, p] of newPhotos.entries()) {
+          setProgressoFotos(`Enviando foto ${i + 1} de ${newPhotos.length}...`)
+          const arquivo = await comprimirFoto(p.file!)
+          let erroEnvio = ''
+          if (arquivo.size > FOTO_TAMANHO_MAX_ENVIO) {
+            erroEnvio = `A foto "${p.file!.name}" é muito grande (${(arquivo.size / 1048576).toFixed(1)} MB). Use uma foto menor.`
+          } else {
+            const photoFormData = new FormData()
+            photoFormData.append('photos', arquivo)
+            const uploadResult = await uploadVehiclePhotos(photoFormData).catch(() => ({ error: `Não foi possível enviar a foto "${p.file!.name}". Verifique a conexão e tente de novo.`, urls: undefined }))
+            if (uploadResult.error) erroEnvio = uploadResult.error
+            else photoUrls.push(...(uploadResult.urls || []))
+          }
+          if (erroEnvio) {
+            setUploadProgress(false)
+            setMessage({ type: 'error', text: erroEnvio })
+            toast.error(erroEnvio)
+            setLoading(false)
+            return
+          }
         }
-        photoUrls = uploadResult.urls || []
+        setUploadProgress(false)
       }
 
       // 2. Criar veículo
@@ -1173,7 +1186,9 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
         voltarParaALista(editingId ?? result.veiculo?.id ?? null)
       }
     } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Erro inesperado.' })
+      const texto = err.message || 'Erro inesperado.'
+      setMessage({ type: 'error', text: texto })
+      toast.error(texto)
     } finally {
       setLoading(false)
       setUploadProgress(false)
@@ -2822,7 +2837,7 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                   disabled={loading}
                   className="rounded-lg bg-liberty-deep px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-ui hover:bg-[#005680] cursor-pointer disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none adobe-dark:bg-liberty adobe-dark:text-neutral-950 adobe-dark:hover:bg-liberty-soft adobe-dark:disabled:bg-neutral-700 adobe-dark:disabled:text-neutral-400"
                 >
-                  {uploadProgress ? 'Enviando fotos...' : contratosUploadProgress ? 'Enviando contratos...' : loading ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Cadastrar Veículo'}
+                  {uploadProgress ? (progressoFotos || 'Enviando fotos...') : contratosUploadProgress ? 'Enviando contratos...' : loading ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Cadastrar Veículo'}
                 </button>
               </div>
       {loading && <LoadingBar className="h-0.5" />}

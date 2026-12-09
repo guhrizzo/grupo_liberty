@@ -24,6 +24,16 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-fotos-veiculo-envio-menor',
+    date: '2026-12-09',
+    title: 'Envio de fotos do veículo mais leve e confiável',
+    tag: 'correcao',
+    items: [
+      'Ao salvar um veículo, as fotos agora são reduzidas no próprio aparelho e enviadas uma por vez, com o andamento no botão. Antes, várias fotos de celular juntas passavam do limite do servidor e não salvavam.',
+      'Se uma foto falhar, o erro aparece também em um aviso, com o nome da foto.',
+    ],
+  },
+  {
     id: '2026-12-09-fotos-veiculo-celular',
     date: '2026-12-09',
     title: 'Editar a ordem das fotos do veículo no celular',
