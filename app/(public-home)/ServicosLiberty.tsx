@@ -44,7 +44,7 @@ export default function ServicosLiberty() {
               <span className={styles.iconeInvestimento}><IconBuildingBank aria-hidden size={24} /></span>
               <h3 id="tit-investimentos" className={titulo}>Investimentos Liberty</h3>
               <p className="mt-3 max-w-xl leading-relaxed text-slate-300">Consulte as opções publicadas e acompanhe os investimentos vinculados à sua conta, com saldos e histórico de movimentações.</p>
-              <Link href="/area-do-cliente/entrar?destino=investimentos" className={styles.linkInvestimento}>Acessar investimentos <IconArrowUpRight aria-hidden size={17} /></Link>
+              <Link href="/investimentos" className={styles.linkInvestimento}>Acessar investimentos <IconArrowUpRight aria-hidden size={17} /></Link>
             </div>
             <ul className={styles.painelInvestimentos}>
               {[{ Icone: IconFileDescription, texto: 'Opções, condições e prazos' }, { Icone: IconWallet, texto: 'Saldos dos seus investimentos' }, { Icone: IconChecks, texto: 'Extrato de movimentações' }].map(({ Icone, texto }) => (

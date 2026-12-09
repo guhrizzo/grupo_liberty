@@ -24,6 +24,16 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-vitrine-investimentos',
+    date: '2026-12-09',
+    title: 'Vitrine pública de investimentos em carros',
+    tag: 'novo',
+    items: [
+      'Nova página /investimentos, aberta a qualquer visitante, com os carros abertos para investir: foto, meta, quanto falta, rendimento e prazo estimado.',
+      'O botão "Acessar investimentos" da página inicial agora abre essa vitrine. "Investir" leva ao login e, depois, direto ao aporte naquele carro.',
+    ],
+  },
+  {
     id: '2026-12-09-login-cliente-formata-cpf',
     date: '2026-12-09',
     title: 'Login do cliente formata o CPF',

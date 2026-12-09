@@ -152,6 +152,19 @@ export async function carregarCarrosCliente() {
   }
 }
 
+/** Vitrine pública: carros abertos para aporte, sem nada do investidor (placa mascarada, sem aportes). */
+export async function carregarVitrineInvestimentos() {
+  const carros = await carrosInvestimento().where('situacao', '==', 'captando').get()
+  return carros.docs.map((d) => ({ id: d.id, ...(d.data() as CarroInvestimento) }))
+    .map((c) => ({
+      id: c.id, nome: c.nome, placa: mascararPlaca(c.placa), foto: c.foto ?? c.fotos?.[0] ?? null,
+      metaCentavos: c.metaCentavos, minimoCentavos: c.minimoCentavos, captadoCentavos: c.captadoCentavos + c.reservadoCentavos,
+      faltaCentavos: faltaCaptar(c), taxas: c.taxas.primeira, prazoEstimadoDias: prazoDoCarro(c),
+    }))
+    .filter((c) => c.faltaCentavos > 0)
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
 // ---------- Painel interno ----------
 
 export async function carregarCarrosInternos() {
