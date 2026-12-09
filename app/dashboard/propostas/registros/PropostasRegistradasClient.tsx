@@ -500,7 +500,7 @@ export default function PropostasRegistradasClient({
                   className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-md md:p-6"
                 >
                   <div
-                    className={`flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:border-b md:border-neutral-100 md:pb-4 md:mb-4 ${
+                    className={`flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:border-b md:border-neutral-100 adobe-dark:md:border-adobe-line-soft md:pb-4 md:mb-4 ${
                       aberto ? 'border-b border-neutral-100 pb-4 mb-4' : ''
                     }`}
                   >

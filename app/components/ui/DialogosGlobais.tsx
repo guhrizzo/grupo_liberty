@@ -83,7 +83,7 @@ export default function DialogosGlobais() {
             value={txt?.texto ?? ''}
             placeholder="https://..."
             onFocus={e => e.currentTarget.select()}
-            className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-sky-500 adobe-dark:border-adobe-border adobe-dark:bg-adobe-bg-2 adobe-dark:text-adobe-text-hi neon-theme:border-line neon-theme:bg-bg-2 neon-theme:text-text-hi"
+            className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-sky-500 adobe-dark:border-adobe-line adobe-dark:bg-adobe-bg-2 adobe-dark:text-adobe-text-hi neon-theme:border-line neon-theme:bg-bg-2 neon-theme:text-text-hi"
           />
         </label>
         <div className="mt-6 flex justify-end">
