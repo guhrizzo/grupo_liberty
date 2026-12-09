@@ -4,6 +4,7 @@ import RouteLoadingBar from "./components/RouteLoadingBar";
 import Analytics from "./components/Analytics";
 import MotionProvider from "./components/MotionProvider";
 import { ToastProvider } from "./components/ui";
+import DialogosGlobais from "./components/ui/DialogosGlobais";
 import PublicLayoutWrapper from "./components/PublicLayoutWrapper";
 import { DashboardThemeProvider } from "./components/DashboardThemeProvider";
 import "./globals.css";
@@ -47,6 +48,7 @@ export default function RootLayout({
           <MotionProvider>
             <ToastProvider>
               <PublicLayoutWrapper>{children}</PublicLayoutWrapper>
+              <DialogosGlobais />
             </ToastProvider>
           </MotionProvider>
         </DashboardThemeProvider>

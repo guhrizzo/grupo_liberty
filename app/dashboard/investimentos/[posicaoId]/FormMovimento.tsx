@@ -4,6 +4,7 @@ import { useRef, useState, useTransition, type FormEvent } from 'react'
 import { Button, Input, Select, Textarea, useToast } from '@/app/components/ui'
 import { hojeInvestimento, TIPOS_MOVIMENTO, type SituacaoPosicao } from '@/utils/investimentos/modelo'
 import { atualizarSituacaoInvestimento, corrigirMovimentoInvestimento, salvarMovimentoInvestimento } from '../actions'
+import { confirmar } from '@/app/components/ui/DialogosGlobais'
 
 const card = 'rounded-xl border border-neutral-200 bg-white p-5'
 
@@ -39,8 +40,8 @@ export function FormMovimento({ id, dataBase, situacao, saldo }: {
     })
   }
 
-  function alterarSituacao() {
-    if (!window.confirm(ativa ? 'Encerrar esta posição?' : 'Reabrir esta posição para novos registros?')) return
+  async function alterarSituacao() {
+    if (!(await confirmar({ titulo: ativa ? 'Encerrar posição' : 'Reabrir posição', descricao: ativa ? 'Encerrar esta posição?' : 'Reabrir esta posição para novos registros?' }))) return
     iniciar(async () => {
       try {
         const resposta = await atualizarSituacaoInvestimento(id, ativa ? 'encerrada' : 'ativa')
@@ -82,10 +83,11 @@ export function FormEstorno({ id, movimentoId }: { id: string; movimentoId: stri
   const [pendente, iniciar] = useTransition()
   const toast = useToast()
 
-  function salvar(evento: FormEvent<HTMLFormElement>) {
+  async function salvar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (!window.confirm('Estornar este lançamento no extrato? A movimentação original ficará no histórico.')) return
-    const dados = new FormData(evento.currentTarget)
+    const formulario = evento.currentTarget
+    if (!(await confirmar({ titulo: 'Estornar lançamento', descricao: 'Estornar este lançamento no extrato? A movimentação original ficará no histórico.', confirmar: 'Estornar', tom: 'danger' }))) return
+    const dados = new FormData(formulario)
     iniciar(async () => {
       try {
         const resposta = await corrigirMovimentoInvestimento(id, movimentoId, dados)

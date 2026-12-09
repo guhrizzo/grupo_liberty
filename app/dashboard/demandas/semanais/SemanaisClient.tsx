@@ -13,6 +13,7 @@ import {
   salvarTarefaSemanal,
 } from './actions'
 import type { TarefaSemanal } from './types'
+import { confirmar } from '@/app/components/ui/DialogosGlobais'
 
 function Estado({ t, hoje }: { t: TarefaSemanal; hoje: string }) {
   if (!t.ativa) return <span className="font-bold text-neutral-500">Pausada</span>
@@ -206,8 +207,8 @@ export default function SemanaisClient({
                       type="button"
                       disabled={ocupado}
                       className={`${botao} text-rose-600`}
-                      onClick={() => {
-                        if (window.confirm('Excluir esta tarefa semanal?')) {
+                      onClick={async () => {
+                        if (await confirmar({ titulo: 'Excluir tarefa', descricao: 'Excluir esta tarefa semanal?', confirmar: 'Excluir', tom: 'danger' })) {
                           void executar(() => excluirTarefaSemanal(t.id))
                         }
                       }}

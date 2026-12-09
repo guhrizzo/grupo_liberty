@@ -9,6 +9,7 @@ import { formatarPercentual, linkDoCarro, prazoDoCarro, RESGATES, SITUACOES_APOR
 import type { carregarCarrosInternos } from '@/utils/investimentos/carros'
 import FormCarroInvestimento from './FormCarroInvestimento'
 import { excluirCarroInvestimento, reembolsoFeitoInvestimento, resgatePagoInvestimento, situacaoCarroInvestimento } from './actions'
+import { confirmar } from '@/app/components/ui/DialogosGlobais'
 
 type Dados = Awaited<ReturnType<typeof carregarCarrosInternos>>
 const card = 'rounded-xl border border-neutral-200 bg-white p-5'
@@ -57,12 +58,12 @@ export default function PainelCarrosInvestimento({ carros, aportes, urlBase }: D
                       onClick={() => executar(() => situacaoCarroInvestimento(c.id, c.situacao === 'captando' ? 'fechado' : 'captando'), 'Situação atualizada.')}>
                       {c.situacao === 'captando' ? 'Fechar captação' : 'Reabrir captação'}
                     </Button>
-                    <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={() => {
-                      if (window.confirm('Marcar o carro como vendido? Os resgates "na venda" passam a poder ser pagos.')) executar(() => situacaoCarroInvestimento(c.id, 'vendido'), 'Carro marcado como vendido.')
+                    <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={async () => {
+                      if (await confirmar({ titulo: 'Marcar como vendido', descricao: 'Marcar o carro como vendido? Os resgates "na venda" passam a poder ser pagos.' })) executar(() => situacaoCarroInvestimento(c.id, 'vendido'), 'Carro marcado como vendido.')
                     }}>Marcar como vendido</Button>
                     {c.captadoCentavos === 0 && c.reservadoCentavos === 0 && (
-                      <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={() => {
-                        if (window.confirm('Excluir este carro? Só é possível se ele nunca recebeu aportes.')) executar(() => excluirCarroInvestimento(c.id), 'Carro excluído.')
+                      <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={async () => {
+                        if (await confirmar({ titulo: 'Excluir carro', descricao: 'Excluir este carro? Só é possível se ele nunca recebeu aportes.', confirmar: 'Excluir', tom: 'danger' })) executar(() => excluirCarroInvestimento(c.id), 'Carro excluído.')
                       }}>Excluir</Button>
                     )}
                   </div>
@@ -92,8 +93,8 @@ export default function PainelCarrosInvestimento({ carros, aportes, urlBase }: D
               </div>
             )}
             {a.situacao === 'ativo' && (
-              <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={() => {
-                if (window.confirm('Confirma que o resgate já foi pago ao investidor?')) executar(() => resgatePagoInvestimento(a.id), 'Resgate registrado como pago.')
+              <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={async () => {
+                if (await confirmar({ titulo: 'Resgate pago', descricao: 'Confirma que o resgate já foi pago ao investidor?' })) executar(() => resgatePagoInvestimento(a.id), 'Resgate registrado como pago.')
               }}>Marcar resgate como pago</Button>
             )}
           </article>

@@ -12,3 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Todos os campos de entrada que suportam o atributo placeholder devem ter um texto de exemplo ou uma dica curta. Mantenha também um rótulo visível para cada campo.
 Os campos de seleção (selects) devem ter CSS próprio, alinhado ao tema claro e escuro do sistema, com foco visível e navegação por teclado.
+
+## Alertas e confirmações
+
+Nunca usar `alert()`, `confirm()` ou `prompt()` do navegador em nenhuma parte do site. Use sempre modais próprios (com tema claro/escuro, foco visível e fechar com Esc) para avisos, confirmações e entradas.

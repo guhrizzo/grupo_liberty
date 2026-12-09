@@ -13,6 +13,7 @@ import {
   simularNegativacaoAsaas,
   type SimulacaoNegativacao,
 } from './negativacao-actions'
+import { confirmar } from '@/app/components/ui/DialogosGlobais'
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: 'Pendente',
@@ -97,13 +98,7 @@ export default function NegativacaoBox({ paymentId, vencida, negativacao, podeNe
     e.preventDefault()
     const arquivo = (e.currentTarget.elements.namedItem('documents') as HTMLInputElement | null)?.files?.[0]
     if (!arquivo) return setErro('Anexe o contrato ou a nota fiscal.')
-    if (
-      !window.confirm(
-        'Negativar este cliente no Serasa? A solicitação gera custo e tem efeito jurídico. Confirma?',
-      )
-    ) {
-      return
-    }
+    if (!(await confirmar({ titulo: 'Negativar cliente', descricao: 'Negativar este cliente no Serasa? A solicitação gera custo e tem efeito jurídico. Confirma?', confirmar: 'Negativar', tom: 'danger' }))) return
     const form = new FormData()
     form.set('payment', paymentId)
     form.set('customerName', dados.nome)
@@ -190,8 +185,8 @@ export default function NegativacaoBox({ paymentId, vencida, negativacao, podeNe
                 type="button"
                 disabled={ocupado}
                 className={`${botao} text-rose-600`}
-                onClick={() => {
-                  if (window.confirm('Cancelar a negativação deste cliente?')) {
+                onClick={async () => {
+                  if (await confirmar({ titulo: 'Cancelar negativação', descricao: 'Cancelar a negativação deste cliente?', confirmar: 'Cancelar negativação', cancelar: 'Voltar', tom: 'danger' })) {
                     void executar(() => cancelarNegativacaoAsaas(paymentId))
                   }
                 }}

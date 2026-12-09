@@ -14,6 +14,7 @@ import type { carregarPosVendaCliente } from '@/utils/pos-venda/repositorio'
 import type { acompanharServicosAtivos } from '@/utils/pos-venda/servicos'
 import PacotesLiberty from './PacotesLiberty'
 import { aceitarServicoPosVenda, cancelarServicoPosVenda, conferirPagamentoPosVenda, contratarPacotePosVenda } from './actions'
+import { confirmar } from '@/app/components/ui/DialogosGlobais'
 
 type Dados = Awaited<ReturnType<typeof carregarPosVendaCliente>>
 type Acompanhamentos = Record<string, Awaited<ReturnType<typeof acompanharServicosAtivos>>>
@@ -139,11 +140,11 @@ export default function PainelPosVendaCliente({ veiculos, contratos, acompanhame
                     </Link>
                   )}
                   {(contrato.situacao !== 'cancelado' && (contrato.situacao !== 'ativando' || !!contrato.mp)) && (
-                    <button type="button" disabled={pendente} className={secundario} onClick={() => {
+                    <button type="button" disabled={pendente} className={secundario} onClick={async () => {
                       const confirmacao = contrato.situacao === 'ativo' || contrato.situacao === 'cancelando'
                         ? 'Cancelar o serviço? Isso interrompe novas mensalidades. Cobranças já emitidas seguem as condições contratadas.'
                         : 'Cancelar esta solicitação?'
-                      if (window.confirm(confirmacao)) executar(() => cancelarServicoPosVenda(contrato.id), 'Cancelamento concluído.')
+                      if (await confirmar({ titulo: 'Cancelar', descricao: confirmacao, confirmar: 'Sim, cancelar', cancelar: 'Voltar', tom: 'danger' })) executar(() => cancelarServicoPosVenda(contrato.id), 'Cancelamento concluído.')
                     }}>{contrato.situacao === 'cancelando' ? 'Verificar cancelamento' : contrato.situacao === 'ativo' ? 'Cancelar serviço' : 'Cancelar solicitação'}</button>
                   )}
                 </div>

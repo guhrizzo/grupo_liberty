@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconCheck, IconShare3 } from '@tabler/icons-react'
+import { mostrarTexto } from '@/app/components/ui/DialogosGlobais'
 
 /** Compartilha o link do anúncio: usa o menu nativo do celular quando existe, senão copia o link. */
 export default function CompartilharCarro({ url, nome, className }: { url: string; nome: string; className?: string }) {
@@ -22,7 +23,7 @@ export default function CompartilharCarro({ url, nome, className }: { url: strin
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2500)
     } catch {
-      window.prompt('Copie o link:', url)
+      void mostrarTexto('Copie o link', url)
     }
   }
 

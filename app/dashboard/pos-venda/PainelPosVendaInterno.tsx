@@ -17,6 +17,7 @@ import {
 import { AtendimentosRecentes, Oportunidades, ReceitaRecorrente, VencimentosERenovacoes } from './GestaoPosVenda'
 import AcompanhamentoAdmin from './AcompanhamentoAdmin'
 import { acaoFinanceiraPosVenda, definirRastreadorPosVenda, prepararPropostaPosVenda, publicarAndamentoPosVenda } from './actions'
+import { confirmar } from '@/app/components/ui/DialogosGlobais'
 
 type Dados = Awaited<ReturnType<typeof carregarPosVendaInterno>>
 type Linha = Dados['contratos'][number]
@@ -259,8 +260,8 @@ function Registro({ contrato, plano, podeFinanceiro, podeJuridico, podeNegociar,
             <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={() => executar(() => acaoFinanceiraPosVenda(contrato.id, 'sincronizar'), 'Mensalidades atualizadas.')}>Sincronizar mensalidades</Button>
           )}
           {!['cancelado', 'ativando'].includes(contrato.situacao) && (
-            <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={() => {
-              if (window.confirm('Cancelar este contrato ou solicitação? As mensalidades já emitidas serão preservadas para conferência.')) {
+            <Button type="button" size="sm" variant="secondary" disabled={pendente} onClick={async () => {
+              if (await confirmar({ titulo: 'Cancelar contrato', descricao: 'Cancelar este contrato ou solicitação? As mensalidades já emitidas serão preservadas para conferência.', confirmar: 'Sim, cancelar', cancelar: 'Voltar', tom: 'danger' })) {
                 executar(() => acaoFinanceiraPosVenda(contrato.id, 'cancelar'), 'Cancelamento confirmado.')
               }
             }}>Cancelar</Button>

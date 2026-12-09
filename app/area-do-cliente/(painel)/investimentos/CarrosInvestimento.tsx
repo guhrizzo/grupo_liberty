@@ -8,6 +8,7 @@ import { centavosInvestimento, formatarCentavosInvestimento as moeda } from '@/u
 import { descricaoResgate, formatarPercentual, linkDoCarro, retornoDoAporte, RESGATES, SITUACOES_APORTE, type Resgate } from '@/utils/investimentos/carros-modelo'
 import type { carregarCarrosCliente } from '@/utils/investimentos/carros'
 import { cancelarAporte, conferirAporte, investirEmCarro } from './actions'
+import { confirmar } from '@/app/components/ui/DialogosGlobais'
 
 type Dados = NonNullable<Awaited<ReturnType<typeof carregarCarrosCliente>>>
 type Carro = Dados['carros'][number]
@@ -104,7 +105,7 @@ export default function CarrosInvestimento({ carros, aportes, rodada, urlBase, d
               {a.pendentePagamento && (
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={pendente} className={primario} onClick={() => executar(() => conferirAporte(a.id), 'Pagamento conferido.')}>Conferir pagamento</button>
-                  <button type="button" disabled={pendente} className={secundario} onClick={() => { if (window.confirm('Cancelar este aporte?')) executar(() => cancelarAporte(a.id), 'Aporte cancelado.') }}>Cancelar aporte</button>
+                  <button type="button" disabled={pendente} className={secundario} onClick={async () => { if (await confirmar({ titulo: 'Cancelar aporte', descricao: 'Cancelar este aporte?', confirmar: 'Sim, cancelar', cancelar: 'Voltar', tom: 'danger' })) executar(() => cancelarAporte(a.id), 'Aporte cancelado.') }}>Cancelar aporte</button>
                 </div>
               )}
             </article>
