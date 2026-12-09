@@ -29,12 +29,15 @@ export const atalhosPortal = [
 ] as const
 
 /** Módulos abertos a qualquer cliente logado, sem precisar liberar no cadastro. */
-export const MODULOS_ABERTOS: readonly ModuloPortal[] = ['investimentos']
+export const MODULOS_ABERTOS: readonly ModuloPortal[] = ['investimentos', 'posVenda']
+/** Módulos que vêm do que o cliente contratou (ver modulosEfetivos), nunca de liberação manual. */
+export const MODULOS_POR_CONTRATO: readonly ModuloPortal[] = ['quitacao']
 
-export const modulosDoCliente = (modulos: ModuloPortal[]): ModuloPortal[] => [...new Set([...modulos, ...MODULOS_ABERTOS])]
+export const modulosDoCliente = (modulos: ModuloPortal[]): ModuloPortal[] =>
+  [...new Set([...modulos, ...MODULOS_ABERTOS])].filter((id) => !MODULOS_POR_CONTRATO.includes(id))
 
 export function idsMenuPortal(modulos: ModuloPortal[]) {
-  modulos = modulosDoCliente(modulos)
+  modulos = [...modulosDoCliente(modulos), ...MODULOS_POR_CONTRATO]
   return [
     ...atalhosPortal.map(({ id }) => id),
     ...modulosPortal.filter(({ id }) => modulos.includes(id)).map(({ id }) => `modulo-${id}`),

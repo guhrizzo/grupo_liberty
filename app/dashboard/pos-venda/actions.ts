@@ -8,6 +8,7 @@ import { adminDb } from '@/utils/firebase/admin'
 import { assertPageAccess, hasPageAccess } from '@/utils/permissions'
 import { parseMoney } from '@/utils/masks'
 import { clientesPortal, tokenPortal, type CadastroPortal } from '@/utils/portal/acesso'
+import { modulosDoCliente } from '@/utils/portal/modelo'
 import { avisarAndamento } from '@/utils/pos-venda/avisos'
 import { ativarPosVenda, cancelarPosVenda, sincronizarMensalidadesPosVenda } from '@/utils/pos-venda/cobranca'
 import { ANDAMENTOS_POS_VENDA, hojePosVenda, idPosVendaValido, servicosInclusos, type ContratoPosVenda, type PropostaPosVenda } from '@/utils/pos-venda/modelo'
@@ -144,7 +145,7 @@ export async function publicarAndamentoPosVenda(id: string, form: FormData) {
     if (!apiKey) return { sucesso: true, aviso: 'Alerta publicado no portal. O envio por e-mail está indisponível.' }
     try {
       const cadastro = (await clientesPortal().doc(contrato.documento).get()).get('portal') as CadastroPortal | undefined
-      if (cadastro?.ativo && cadastro.modulos.includes('posVenda')) {
+      if (cadastro?.ativo && modulosDoCliente(cadastro.modulos).includes('posVenda')) {
         const { error } = await new Resend(apiKey).emails.send({
           from: 'Liberty Car <noreply@grupolibertycar.com.br>',
           to: cadastro.email,

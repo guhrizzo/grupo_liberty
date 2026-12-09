@@ -10,12 +10,14 @@ const fake = vi.hoisted(() => {
   const set = vi.fn()
   const listarVeiculos = vi.fn()
   const lerDocumento = vi.fn()
+  const contratada = vi.fn()
   const snap = (data: Record<string, unknown>) => ({ data: () => data, get: (key: string) => data[key] })
-  return { documento, arquivo, cliente, getAll, runTransaction, criar, set, snap, listarVeiculos, lerDocumento }
+  return { documento, arquivo, cliente, getAll, runTransaction, criar, set, snap, listarVeiculos, lerDocumento, contratada }
 })
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/utils/portal/acesso', () => ({ clienteAutenticado: fake.cliente }))
+vi.mock('@/utils/portal/modulos', () => ({ clienteTemQuitacaoContratada: fake.contratada }))
 vi.mock('@/utils/firebase/admin', () => ({
   adminDb: {
     collection: (collection: string) => ({
@@ -38,7 +40,9 @@ describe('acompanhamento de quitação', () => {
   beforeEach(() => {
     vi.stubEnv('PORTAL_QUITACAO_INDEX_KEY', 'chave-de-teste')
     vi.clearAllMocks()
-    fake.cliente.mockResolvedValue({ documento: fake.documento, cadastro: { modulos: ['quitacao'] } })
+    fake.cliente.mockResolvedValue({ documento: fake.documento, cadastro: { modulos: [] } })
+    // Quitação vem do pacote contratado, não do cadastro: só o titular com pacote ativo.
+    fake.contratada.mockImplementation(async (documento: string) => documento === fake.documento)
     fake.runTransaction.mockImplementation(async (fn) => fn({ getAll: fake.getAll, set: fake.set, create: fake.criar }))
   })
   afterEach(() => vi.unstubAllEnvs())
@@ -93,9 +97,10 @@ describe('acompanhamento de quitação', () => {
     fake.getAll.mockResolvedValueOnce([fake.snap({ ...veiculo, dataAquisicao: '2026-11-11' }), ficha, anexo()])
     expect(await obterDocumentoQuitacaoCliente('veiculo', 'cliente')).toBeNull()
 
-    fake.cliente.mockResolvedValueOnce({ documento: '11144477735', cadastro: { modulos: ['quitacao'] } })
+    fake.cliente.mockResolvedValueOnce({ documento: '11144477735', cadastro: { modulos: [] } })
+    fake.contratada.mockResolvedValueOnce(true)
     expect(await obterDocumentoQuitacaoCliente('veiculo', 'cliente')).toBeNull()
-    fake.cliente.mockResolvedValueOnce({ documento: fake.documento, cadastro: { modulos: [] } })
+    fake.contratada.mockResolvedValueOnce(false)
     expect(await obterDocumentoQuitacaoCliente('veiculo', 'cliente')).toBeNull()
   })
 
@@ -124,7 +129,7 @@ describe('acompanhamento de quitação', () => {
     expect(operacoes?.[0].etapas.map((e) => e.id)).not.toContain('documentacao_recebida')
     expect(fake.listarVeiculos).toHaveBeenCalledWith('portalQuitacaoChave', '==', compraQuitacao(veiculo)?.chave)
 
-    fake.cliente.mockResolvedValueOnce({ documento: fake.documento, cadastro: { modulos: [] } })
+    fake.contratada.mockResolvedValueOnce(false)
     expect(await listarQuitacoesCliente()).toBeNull()
     expect(fake.listarVeiculos).toHaveBeenCalledTimes(1)
   })

@@ -3,6 +3,7 @@ import { Resend } from 'resend'
 import { adminDb } from '@/utils/firebase/admin'
 import { chavesPortal, chaveHash, clientesPortal, type CadastroPortal } from '@/utils/portal/acesso'
 import { normalizarEmail } from '@/utils/portal/modelo'
+import { clienteTemQuitacaoContratada } from '@/utils/portal/modulos'
 import { acompanhamentoQuitacao, fichaQuitacao, FILA_QUITACAO, type AvisoQuitacao } from './acompanhamento'
 import { nomeEtapa } from './etapas'
 import { carregarEtapas } from './etapas-config'
@@ -24,7 +25,7 @@ export async function tentarAvisoQuitacao(id: string) {
 
     const cadastro = (await clientesPortal().doc(compra.documento).get()).get('portal') as CadastroPortal | undefined
     const email = normalizarEmail(cadastro?.email)
-    if (!cadastro?.ativo || !cadastro.modulos.includes('quitacao') || !email) {
+    if (!cadastro?.ativo || !email || !(await clienteTemQuitacaoContratada(compra.documento))) {
       await ref.update({ situacao: 'descartado' })
       return false
     }

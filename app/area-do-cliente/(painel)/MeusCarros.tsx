@@ -32,7 +32,7 @@ export default function MeusCarros({ carros, titulo = 'Meu carro' }: { carros: C
             <li key={id} className="overflow-hidden rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)]">
               <div className="relative grid aspect-video place-items-center bg-[var(--portal-lateral)] text-[var(--portal-secundario)]">
                 {foto ? (
-                  <Image src={foto} alt={nome} fill unoptimized referrerPolicy="no-referrer" className="object-contain" />
+                  <Image src={foto} alt={nome} fill unoptimized referrerPolicy="no-referrer" sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-sm"><IconCar size={28} aria-hidden /><span>Foto indisponível</span></div>
                 )}

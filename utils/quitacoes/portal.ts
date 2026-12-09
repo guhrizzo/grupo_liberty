@@ -1,6 +1,7 @@
 import 'server-only'
 import { adminDb } from '@/utils/firebase/admin'
 import { clienteAutenticado } from '@/utils/portal/acesso'
+import { clienteTemQuitacaoContratada } from '@/utils/portal/modulos'
 import { TIPOS_ANEXO, type TipoAnexo } from '@/app/dashboard/quitacoes/types'
 import { acompanhamentoQuitacao, anexoQuitacao, fichaQuitacao } from './acompanhamento'
 import { etapaTemQuitacao, etapasDaOperacao } from './etapas'
@@ -9,7 +10,7 @@ import { chaveTitularQuitacao, compraQuitacao } from './vinculo'
 
 export async function listarQuitacoesCliente() {
   const cliente = await clienteAutenticado()
-  if (!cliente || !cliente.cadastro.modulos.includes('quitacao')) return null
+  if (!cliente || !(await clienteTemQuitacaoContratada(cliente.documento))) return null
   const chave = chaveTitularQuitacao(cliente.documento)
   if (!chave) return []
   const etapasConfig = await carregarEtapas()
@@ -51,7 +52,7 @@ export async function listarQuitacoesCliente() {
 
 export async function obterDocumentoQuitacaoCliente(veiculoId: string, tipo: TipoAnexo) {
   const cliente = await clienteAutenticado()
-  if (!cliente?.cadastro.modulos.includes('quitacao')) return null
+  if (!cliente || !(await clienteTemQuitacaoContratada(cliente.documento))) return null
 
   // Leituras no mesmo snapshot para autorizar a versão exata do anexo.
   return adminDb.runTransaction(async (tx) => {

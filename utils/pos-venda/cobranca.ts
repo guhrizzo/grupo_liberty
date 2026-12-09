@@ -5,6 +5,7 @@ import {
   inativarAssinaturaServico, listarMensalidadesAssinatura, obterAssinaturaServico, type AsaasMensalidadeServico, type AsaasAssinaturaServico,
 } from '@/utils/asaas/client'
 import { clientesPortal, type CadastroPortal } from '@/utils/portal/acesso'
+import { modulosDoCliente } from '@/utils/portal/modelo'
 import { PERIODICIDADES } from './catalogo-modelo'
 import { avisarCancelamento, avisarCobranca, avisarContratacao } from './avisos'
 import { contratosPosVenda, encerrarContratoPosVenda, veiculosPosVenda } from './repositorio'
@@ -95,7 +96,7 @@ export async function ativarPosVenda(id: string) {
     if (venda?.vinculo !== contrato.vinculo) return null
     const clienteDoc = await tx.get(clientesPortal().doc(contrato.documento))
     const cadastro = clienteDoc.get('portal') as CadastroPortal | undefined
-    if (!cadastro?.ativo || !cadastro.modulos.includes('posVenda')) return null
+    if (!cadastro?.ativo || !modulosDoCliente(cadastro.modulos).includes('posVenda')) return null
 
     const podeCriar = contrato.situacao === 'aceito'
     if (podeCriar && contrato.proposta.vencimento < hojePosVenda()) return null

@@ -24,6 +24,35 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-pacotes-publico-quitacao-por-contrato',
+    date: '2026-12-09',
+    title: 'Pacotes e serviços para todos; Quitação só para quem contratou',
+    tag: 'melhoria',
+    items: [
+      'Na Área do Cliente, Pacotes e serviços passa a aparecer para qualquer cliente que entrar, sem precisar liberar o módulo no cadastro.',
+      'Quitação só aparece para quem tem pacote (ou o serviço de quitação) ativo. A liberação manual da equipe deixou de valer para esse módulo.',
+    ],
+  },
+  {
+    id: '2026-12-09-visao-geral-modulos-no-fim',
+    date: '2026-12-09',
+    title: 'Visão geral do cliente: módulos no fim e carro comprado',
+    tag: 'melhoria',
+    items: [
+      'Na Visão geral da Área do Cliente, os cards de Seus módulos (como Investimentos) passam para baixo de Seus veículos e Contratos e operações.',
+      'O card Seus veículos agora mostra também o carro comprado na Liberty, em vez de "Nenhum veículo vinculado".',
+    ],
+  },
+  {
+    id: '2026-12-09-foto-carro-comprador-preenche-card',
+    date: '2026-12-09',
+    title: 'Foto do carro do comprador preenche o card',
+    tag: 'correcao',
+    items: [
+      'No card do carro do comprador, a foto agora preenche toda a área, sem faixas pretas nas laterais quando a imagem é vertical.',
+    ],
+  },
+  {
     id: '2026-12-09-foto-do-carro-do-comprador',
     date: '2026-12-09',
     title: 'Foto do carro para o comprador',

@@ -2,6 +2,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import { adminDb } from '@/utils/firebase/admin'
 import { clienteAutenticado } from '@/utils/portal/acesso'
+import { modulosDoCliente } from '@/utils/portal/modelo'
 import { avisarCancelamento } from './avisos'
 import { servicosInclusos, type ContratoPosVenda, type MensalidadePosVenda, type ServicoPosVenda } from './modelo'
 import { chaveComprador, vendaPosVenda } from './vinculo'
@@ -17,7 +18,8 @@ export type ClientePosVenda = NonNullable<Awaited<ReturnType<typeof clienteAuten
 
 export async function clienteComPosVenda() {
   const cliente = await clienteAutenticado()
-  return cliente?.cadastro.modulos.includes('posVenda') ? cliente : null
+  // Pacotes e serviços é aberto a qualquer cliente logado (MODULOS_ABERTOS).
+  return cliente && modulosDoCliente(cliente.cadastro.modulos).includes('posVenda') ? cliente : null
 }
 
 export async function registrarSolicitacao(cliente: ClientePosVenda, veiculoId: string, servico: ServicoPosVenda) {

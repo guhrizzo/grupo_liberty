@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { codigoExiste } from '@/utils/indicacoes/servidor'
 import { lerTemaPortal } from '@/utils/portal/tema'
 import { clienteAutenticado } from '@/utils/portal/acesso'
-import { modulosDoCliente } from '@/utils/portal/modelo'
+import { modulosEfetivos } from '@/utils/portal/modulos'
 import logo from '@/app/public/logo-liberty-car-white.png'
 import FormEntrada from './FormEntrada'
 import TemaEntrada from './TemaEntrada'
@@ -24,7 +24,7 @@ export default async function EntrarPortalPage({ searchParams }: { searchParams:
   const destinoPermitido = destinos.find(({ rota }) => rota === destino)
   const cliente = await clienteAutenticado()
   if (cliente) {
-    redirect(destinoPermitido && modulosDoCliente(cliente.cadastro.modulos).includes(destinoPermitido.modulo)
+    redirect(destinoPermitido && (await modulosEfetivos(cliente.documento, cliente.cadastro.modulos)).includes(destinoPermitido.modulo)
       ? `/area-do-cliente/${destinoPermitido.rota}${destinoPermitido.rota === 'investimentos' && carroValido ? `?carro=${carroValido}` : ''}`
       : '/area-do-cliente')
   }
