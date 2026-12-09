@@ -13,6 +13,7 @@ import {
 import { IconArrowRight, IconEye, IconEyeOff, IconId, IconLock, IconMail } from '@tabler/icons-react'
 import GoogleIcon from '@/app/components/GoogleIcon'
 import { entrarPortal, entrarPortalComDocumento, registrarClientePortal, registrarIndicadoPortal, solicitarRedefinicaoPortal } from '../actions'
+import { maskCPFCNPJ } from '@/utils/masks'
 import { authPortal } from './authPortal'
 import PrimeiroAcesso from './PrimeiroAcesso'
 import styles from './entrada.module.css'
@@ -332,7 +333,9 @@ export default function FormEntrada({ destino, carro, codigoIndicacao }: { desti
           {cadastro ? 'E-mail' : 'CPF ou e-mail'}
           <span className={styles.campoEmail}>
             {cadastro ? <IconMail aria-hidden size={20} stroke={1.7} /> : <IconId aria-hidden size={20} stroke={1.7} />}
-            <input name="email" type={cadastro ? 'email' : 'text'} required value={email} onChange={(event) => setEmail(event.target.value)}
+            <input name="email" type={cadastro ? 'email' : 'text'} required value={email}
+              // Só números/pontuação = CPF ou CNPJ: formata enquanto digita. Com letra ou @, é e-mail.
+              onChange={(event) => setEmail(!cadastro && /^[\d.\-/\s]+$/.test(event.target.value) ? maskCPFCNPJ(event.target.value) : event.target.value)}
               autoComplete={cadastro ? 'email' : 'username'} inputMode={cadastro ? 'email' : 'text'} maxLength={254}
               placeholder={cadastro ? 'voce@exemplo.com' : 'Ex.: 000.000.000-00 ou voce@exemplo.com'} className={styles.campo} />
           </span>

@@ -24,6 +24,15 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-login-cliente-formata-cpf',
+    date: '2026-12-09',
+    title: 'Login do cliente formata o CPF',
+    tag: 'melhoria',
+    items: [
+      'No login da Área do Cliente, o campo "CPF ou e-mail" formata o CPF (000.000.000-00) enquanto o cliente digita. Com e-mail, nada muda.',
+    ],
+  },
+  {
     id: '2026-12-09-documentos-e-prazo-do-carro-do-cliente',
     date: '2026-12-09',
     title: 'Contrato, CRLV e prazo do carro na Área do Cliente',
