@@ -203,9 +203,12 @@ export async function createUserAction(formData: FormData): Promise<CreateUserRe
 
   try {
     // 1. Criar usuário no Firebase Auth
+    // emailVerified: sem isso, se a pessoa entrar uma vez com o Google usando o mesmo e-mail, o Firebase apaga a senha
+    // desta conta ("invalid login credentials" depois). O administrador que cadastra já confirma o e-mail.
     const userRecord = await adminAuth.createUser({
       email,
       password,
+      emailVerified: true,
       displayName: name || undefined,
     })
 

@@ -24,6 +24,15 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-usuario-interno-senha-nao-some',
+    date: '2026-12-09',
+    title: 'Usuário interno novo mantém a senha ao entrar com Google',
+    tag: 'correcao',
+    items: [
+      'Ao cadastrar um usuário em Usuários, o e-mail agora já fica confirmado. Antes, se a pessoa entrasse uma vez com o Google usando o mesmo e-mail, a senha era apagada e o login com senha dava "invalid login credentials".',
+    ],
+  },
+  {
     id: '2026-12-09-documentos-exigem-celular-confirmado',
     date: '2026-12-09',
     title: 'Contrato e CRLV só para quem confirma o celular',
