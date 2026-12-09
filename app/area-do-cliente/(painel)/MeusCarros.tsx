@@ -18,11 +18,11 @@ function textoPrazo(prazo: Exclude<PrazoQuitacao, null | { quitado: true }>) {
   return { destaque: `Faltam cerca de ${restante}`, detalhe: `${parcelas} · quitação até ${dataDia(prazo.ate)}` }
 }
 
-export default function MeusCarros({ carros }: { carros: CarroCliente[] }) {
+export default function MeusCarros({ carros, titulo = 'Meu carro' }: { carros: CarroCliente[]; titulo?: string }) {
   if (!carros.length) return null
   return (
     <section aria-labelledby="meus-carros" className="space-y-3">
-      <h2 id="meus-carros" className="text-xl font-semibold">Meu carro</h2>
+      <h2 id="meus-carros" className="text-xl font-semibold">{titulo}</h2>
       <ul className="grid gap-4 md:grid-cols-2">
         {carros.map(({ id, nome, placa, prazo, docs }) => {
           const resumo = prazo && !('quitado' in prazo) ? textoPrazo(prazo) : null

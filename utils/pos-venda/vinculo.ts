@@ -23,3 +23,17 @@ export function vendaPosVenda(dados?: FirebaseFirestore.DocumentData) {
     data: String(dados.vendidoEm),
   }
 }
+
+/** Comprador vinculado ao veículo (aba Comprador), com ou sem venda registrada. Só exige um CPF/CNPJ válido e que o veículo não seja de terceiro. */
+export function compradorDoVeiculo(dados?: FirebaseFirestore.DocumentData) {
+  if (!dados || dados.terceiro === true) return null
+  const documento = documentoQuitacao(dados.cpfCliente)
+  if (!documento) return null
+  const data = [dados.vendidoEm, dados.updated_at, dados.created_at].find((v): v is string => typeof v === 'string' && v !== '') ?? ''
+  return {
+    documento,
+    nome: ['marca', 'modelo', 'ano'].map((campo) => String(dados[campo] || '')).filter(Boolean).join(' ') || 'Veículo',
+    placa: String(dados.placa || ''),
+    data,
+  }
+}

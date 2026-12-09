@@ -24,6 +24,15 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-meus-veiculos-carros-comprados',
+    date: '2026-12-09',
+    title: 'Carro comprado aparece em Meus veículos',
+    tag: 'correcao',
+    items: [
+      'Em Meus veículos, o cliente passa a ver o carro vinculado ao CPF dele na aba Comprador do veículo (não precisa estar marcado como vendido), com prazo para quitar, contrato de venda e CRLV, sem depender de módulo liberado no cadastro.',
+    ],
+  },
+  {
     id: '2026-12-09-botao-salvar-fixo-carro-investimento',
     date: '2026-12-09',
     title: 'Botão de salvar fixo no cadastro de carro para investimento',

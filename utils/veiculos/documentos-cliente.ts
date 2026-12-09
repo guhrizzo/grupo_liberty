@@ -1,6 +1,6 @@
 import 'server-only'
 import { adminDb } from '@/utils/firebase/admin'
-import { vendaPosVenda } from '@/utils/pos-venda/vinculo'
+import { chaveComprador, compradorDoVeiculo } from '@/utils/pos-venda/vinculo'
 import {
   DOC_CLIENTE_EXTENSOES, DOC_CLIENTE_TAMANHO_MAX, TIPOS_DOC_CLIENTE, idDocCliente, prazoDasParcelas,
   type DocClienteResumo, type TipoDocCliente,
@@ -35,7 +35,7 @@ export async function prazoQuitacaoVeiculo(veiculoId: string) {
 /** Arquivo do comprador: só libera se o CPF do comprador cadastrado no veículo for o do cliente logado. */
 export async function obterDocClienteDoComprador(veiculoId: string, tipo: TipoDocCliente, documento: string) {
   const [veiculo, doc] = await adminDb.getAll(adminDb.collection('veiculos').doc(veiculoId), docsCliente().doc(idDocCliente(veiculoId, tipo)))
-  if (vendaPosVenda(veiculo.data())?.documento !== documento) return null
+  if (compradorDoVeiculo(veiculo.data())?.documento !== documento) return null
   const path = doc.get('storagePath')
   const tamanho = Number(doc.get('size'))
   const contentType = String(doc.get('contentType') ?? '')
@@ -45,4 +45,21 @@ export async function obterDocClienteDoComprador(veiculoId: string, tipo: TipoDo
     !(tamanho > 0 && tamanho <= DOC_CLIENTE_TAMANHO_MAX) ||
     !Object.hasOwn(DOC_CLIENTE_EXTENSOES, ext) || DOC_CLIENTE_EXTENSOES[ext] !== contentType) return null
   return { path, contentType, ext }
+}
+
+/** Carros do cliente (CPF do comprador no veículo, vendido ou não): dados, prazo e documentos. Independe dos módulos do portal. */
+export async function carregarCarrosComprador(documento: string) {
+  const chave = chaveComprador(documento)
+  if (!chave) return []
+  const estoque = await adminDb.collection('veiculos').where('portalPosVendaChave', '==', chave)
+    .select('cpfCliente', 'terceiro', 'vendidoEm', 'updated_at', 'created_at', 'marca', 'modelo', 'ano', 'placa').get()
+  const vendas = estoque.docs.flatMap((doc) => {
+    const venda = compradorDoVeiculo(doc.data())
+    return venda?.documento === documento ? [{ id: doc.id, nome: venda.nome, placa: venda.placa, data: venda.data }] : []
+  })
+  const carros = await Promise.all(vendas.map(async ({ id, nome, placa, data }) => {
+    const [docs, prazo] = await Promise.all([listarDocsCliente(id), prazoQuitacaoVeiculo(id)])
+    return { id, nome, placa, data, docs, prazo }
+  }))
+  return carros.sort((a, b) => b.data.localeCompare(a.data))
 }

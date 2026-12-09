@@ -3,6 +3,9 @@ import Image from 'next/image'
 import { redirect } from 'next/navigation'
 import { IconCar, IconFileDescription } from '@tabler/icons-react'
 import { carregarPainelCliente } from '@/utils/portal/painel'
+import { clienteAutenticado } from '@/utils/portal/acesso'
+import { carregarCarrosComprador } from '@/utils/veiculos/documentos-cliente'
+import MeusCarros from './MeusCarros'
 
 const secoes = {
   veiculos: {
@@ -23,6 +26,9 @@ export default async function VinculosCliente({ secao }: { secao: keyof typeof s
   const painel = await carregarPainelCliente({ incluirFotos: secao === 'veiculos' })
   if (!painel) redirect('/area-do-cliente/entrar')
 
+  // Carros comprados na Liberty (CPF do comprador no veículo): aparecem sem precisar de módulo liberado.
+  const cliente = secao === 'veiculos' ? await clienteAutenticado() : null
+  const comprados = cliente ? await carregarCarrosComprador(cliente.documento) : []
   const { titulo, descricao, vazio, Icone } = secoes[secao]
   const veiculos = new Map(painel.veiculos.map(({ id, nome }) => [id, nome]))
   const itens = secao === 'veiculos'
@@ -40,6 +46,8 @@ export default async function VinculosCliente({ secao }: { secao: keyof typeof s
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{titulo}</h1>
         <p className="mt-2 text-[var(--portal-secundario)]">{descricao}</p>
       </header>
+
+      <MeusCarros carros={comprados} titulo="Carros comprados na Liberty" />
 
       {itens.length ? (
         <ul className="grid gap-3 sm:grid-cols-2">
@@ -67,7 +75,7 @@ export default async function VinculosCliente({ secao }: { secao: keyof typeof s
             </li>
           ))}
         </ul>
-      ) : (
+      ) : comprados.length ? null : (
         <div className="rounded-2xl border border-[var(--portal-divisor)] bg-[var(--portal-campo)] p-6">
           <p className="font-semibold">{vazio}</p>
           <p className="mt-2 text-sm text-[var(--portal-secundario)]">Confira seu CPF ou CNPJ em Meu perfil. Se estiver correto e você esperava encontrar um registro aqui, fale com a equipe Liberty.</p>

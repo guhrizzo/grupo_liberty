@@ -8,11 +8,11 @@ async function main() {
     throw new Error('Chave de indexação ausente.')
   }
   const { adminDb } = await import('./firebase-admin')
-  const { chaveComprador, vendaPosVenda } = await import('../utils/pos-venda/vinculo')
-  const snap = await adminDb.collection('veiculos').where('vendidoEm', '>', '')
-    .select('vendidoEm', 'vendidoRegistradoEm', 'cpfCliente', 'terceiro', 'portalPosVendaChave').get()
+  const { chaveComprador, compradorDoVeiculo } = await import('../utils/pos-venda/vinculo')
+  const snap = await adminDb.collection('veiculos')
+    .select('cpfCliente', 'terceiro', 'portalPosVendaChave').get()
   const candidatos = snap.docs.filter((doc) => {
-    const venda = vendaPosVenda(doc.data())
+    const venda = compradorDoVeiculo(doc.data())
     return venda && chaveComprador(venda.documento) !== doc.get('portalPosVendaChave')
   })
   let alterados = 0
@@ -20,7 +20,7 @@ async function main() {
     for (const doc of candidatos) {
       const gravado = await adminDb.runTransaction(async (tx) => {
         const atual = await tx.get(doc.ref)
-        const venda = vendaPosVenda(atual.data())
+        const venda = compradorDoVeiculo(atual.data())
         if (!venda) return false
         const chave = chaveComprador(venda.documento)
         if (chave === atual.get('portalPosVendaChave')) return false

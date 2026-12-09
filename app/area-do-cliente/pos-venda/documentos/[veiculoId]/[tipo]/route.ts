@@ -1,5 +1,5 @@
 import { adminStorage } from '@/utils/firebase/admin'
-import { clienteComPosVenda } from '@/utils/pos-venda/repositorio'
+import { clienteAutenticado } from '@/utils/portal/acesso'
 import { obterDocClienteDoComprador } from '@/utils/veiculos/documentos-cliente'
 import { tipoDocClienteValido } from '@/utils/veiculos/documentos-cliente-modelo'
 
@@ -11,7 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ vei
   const indisponivel = () => new Response('Documento indisponível.', { status: 404, headers: { 'Cache-Control': 'private, no-store' } })
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(veiculoId) || !tipoDocClienteValido(tipo)) return indisponivel()
 
-  const cliente = await clienteComPosVenda()
+  const cliente = await clienteAutenticado()
   if (!cliente) return indisponivel()
   const documento = await obterDocClienteDoComprador(veiculoId, tipo, cliente.documento)
   if (!documento) return indisponivel()
