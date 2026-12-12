@@ -489,8 +489,8 @@ export async function createVehicle(formData: FormData): Promise<VeiculoResponse
   }
 
   // Extrair campos
-  const marca = ((formData.get('marca') as string) || '').trim()
-  const modelo = ((formData.get('modelo') as string) || '').trim()
+  const marca = ((formData.get('marca') as string) || '').trim().toUpperCase()
+  const modelo = ((formData.get('modelo') as string) || '').trim().toUpperCase()
   const anoRaw = (formData.get('ano') as string) || ''
   const ano = parseInt(anoRaw, 10)
   const cor = ((formData.get('cor') as string) || '').trim() || null
@@ -532,7 +532,7 @@ export async function createVehicle(formData: FormData): Promise<VeiculoResponse
   }
 
   // Campos opcionais de cliente / financiamento
-  const nomeCliente = ((formData.get('nomeCliente') as string) || '').trim()
+  const nomeCliente = ((formData.get('nomeCliente') as string) || '').trim().toUpperCase()
   const cpfCliente = ((formData.get('cpfCliente') as string) || '').trim()
   const enderecoCliente = ((formData.get('enderecoCliente') as string) || '').trim()
   const cidadeCliente = ((formData.get('cidadeCliente') as string) || '').trim()
@@ -608,14 +608,14 @@ export async function createVehicle(formData: FormData): Promise<VeiculoResponse
   const valorEntradaRaw = (formData.get('valorEntrada') as string) || ''
   const valorEntrada = valorEntradaRaw ? parseFloat(valorEntradaRaw) : null
   // Dados do vendedor
-  const sellerName = ((formData.get('sellerName') as string) || '').trim() || null
+  const sellerName = ((formData.get('sellerName') as string) || '').trim().toUpperCase() || null
   const sellerCpf = ((formData.get('sellerCpf') as string) || '').trim() || null
   const sellerBirthDate = ((formData.get('sellerBirthDate') as string) || '').trim() || null
   const sellerCity = ((formData.get('sellerCity') as string) || '').trim() || null
   const sellerPhone = ((formData.get('sellerPhone') as string) || '').trim() || null
   const isVehicleInSellersNameRaw = formData.get('isVehicleInSellersName') as string | null
   const isVehicleInSellersName = isVehicleInSellersNameRaw === 'true' ? true : isVehicleInSellersNameRaw === 'false' ? false : null
-  const registeredOwnerName = ((formData.get('registeredOwnerName') as string) || '').trim() || null
+  const registeredOwnerName = ((formData.get('registeredOwnerName') as string) || '').trim().toUpperCase() || null
 
   // Validações por campo.
   const fieldErrors: VeiculoFieldErrors = {}
@@ -840,8 +840,8 @@ export async function updateVehicle(id: string, formData: FormData): Promise<Vei
   }
 
   // Extrair campos
-  const marca = ((formData.get('marca') as string) || '').trim()
-  const modelo = ((formData.get('modelo') as string) || '').trim()
+  const marca = ((formData.get('marca') as string) || '').trim().toUpperCase()
+  const modelo = ((formData.get('modelo') as string) || '').trim().toUpperCase()
   const anoRaw = (formData.get('ano') as string) || ''
   const ano = parseInt(anoRaw, 10)
   const cor = ((formData.get('cor') as string) || '').trim() || null
@@ -868,7 +868,7 @@ export async function updateVehicle(id: string, formData: FormData): Promise<Vei
   const publico = publicoRaw !== 'false'
 
   // Campos opcionais de cliente / financiamento
-  const nomeCliente = ((formData.get('nomeCliente') as string) || '').trim()
+  const nomeCliente = ((formData.get('nomeCliente') as string) || '').trim().toUpperCase()
   const cpfCliente = ((formData.get('cpfCliente') as string) || '').trim()
   const enderecoCliente = ((formData.get('enderecoCliente') as string) || '').trim()
   const cidadeCliente = ((formData.get('cidadeCliente') as string) || '').trim()
@@ -944,14 +944,14 @@ export async function updateVehicle(id: string, formData: FormData): Promise<Vei
   const valorEntradaRaw = (formData.get('valorEntrada') as string) || ''
   const valorEntrada = valorEntradaRaw ? parseFloat(valorEntradaRaw) : null
   // Dados do vendedor
-  const sellerName = ((formData.get('sellerName') as string) || '').trim() || null
+  const sellerName = ((formData.get('sellerName') as string) || '').trim().toUpperCase() || null
   const sellerCpf = ((formData.get('sellerCpf') as string) || '').trim() || null
   const sellerBirthDate = ((formData.get('sellerBirthDate') as string) || '').trim() || null
   const sellerCity = ((formData.get('sellerCity') as string) || '').trim() || null
   const sellerPhone = ((formData.get('sellerPhone') as string) || '').trim() || null
   const isVehicleInSellersNameRaw = formData.get('isVehicleInSellersName') as string | null
   const isVehicleInSellersName = isVehicleInSellersNameRaw === 'true' ? true : isVehicleInSellersNameRaw === 'false' ? false : null
-  const registeredOwnerName = ((formData.get('registeredOwnerName') as string) || '').trim() || null
+  const registeredOwnerName = ((formData.get('registeredOwnerName') as string) || '').trim().toUpperCase() || null
 
   // Validações
   const fieldErrors: VeiculoFieldErrors = {}

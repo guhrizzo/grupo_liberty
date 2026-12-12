@@ -809,8 +809,8 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
         }
 
         const data = await res.json()
-        if (data.marca) setMarca(data.marca)
-        if (data.modelo) setModelo(data.modelo)
+        if (data.marca) setMarca(String(data.marca).toUpperCase())
+        if (data.modelo) setModelo(String(data.modelo).toUpperCase())
         if (data.anoModelo) setAno(String(data.anoModelo))
         if (data.cor) setCor(data.cor)
         if (data.renavam) setRenavam(maskRenavam(data.renavam))
@@ -893,13 +893,13 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
     setMessage(null)
     setFieldErrors({})
 
-    setNomeCliente(veiculo.nomeCliente || '')
+    setNomeCliente((veiculo.nomeCliente || '').toUpperCase())
     setCpfCliente(veiculo.cpfCliente || '')
     setEnderecoCliente(veiculo.enderecoCliente || '')
     setCidadeCliente(veiculo.cidadeCliente || '')
     setTelefoneCliente(veiculo.telefoneCliente || '')
-    setMarca(veiculo.marca)
-    setModelo(veiculo.modelo)
+    setMarca((veiculo.marca || '').toUpperCase())
+    setModelo((veiculo.modelo || '').toUpperCase())
     setAno(String(veiculo.ano))
     setCor(veiculo.cor || '')
     setQuilometragem(veiculo.quilometragem !== null ? String(veiculo.quilometragem) : '')
@@ -973,13 +973,13 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
       setDebitosItensSelecionados([])
       setDebitosValores({})
     }
-    setSellerName(veiculo.sellerName || '')
+    setSellerName((veiculo.sellerName || '').toUpperCase())
     setSellerCpf(veiculo.sellerCpf || '')
     setSellerBirthDate(veiculo.sellerBirthDate || '')
     setSellerCity(veiculo.sellerCity || '')
     setSellerPhone(veiculo.sellerPhone ? maskPhone(veiculo.sellerPhone) : '')
     setIsVehicleInSellersName(veiculo.isVehicleInSellersName !== undefined && veiculo.isVehicleInSellersName !== null ? (veiculo.isVehicleInSellersName ? 'yes' : 'no') : '')
-    setRegisteredOwnerName(veiculo.registeredOwnerName || '')
+    setRegisteredOwnerName((veiculo.registeredOwnerName || '').toUpperCase())
 
     const loadedPhotos = (veiculo.fotos || []).map(url => ({
       url,
@@ -1552,7 +1552,7 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                     id="nomeCliente"
                     label="Nome"
                     value={nomeCliente}
-                    onChange={(e) => setNomeCliente(e.target.value)}
+                    onChange={(e) => setNomeCliente(e.target.value.toUpperCase())}
                     placeholder="Nome do comprador"
                     autoComplete="off"
                   />
@@ -1617,7 +1617,7 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                     label="Marca"
                     required
                     value={marca}
-                    onChange={(e) => setMarca(e.target.value)}
+                    onChange={(e) => setMarca(e.target.value.toUpperCase())}
                     placeholder="Ex: Toyota"
                     autoComplete="off"
                     error={fieldErrors.marca}
@@ -1627,7 +1627,7 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                     label="Modelo"
                     required
                     value={modelo}
-                    onChange={(e) => setModelo(e.target.value)}
+                    onChange={(e) => setModelo(e.target.value.toUpperCase())}
                     placeholder="Ex: Corolla XEi"
                     autoComplete="off"
                     error={fieldErrors.modelo}
@@ -2424,7 +2424,7 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                       id="sellerName"
                       label="Nome do vendedor"
                       value={sellerName}
-                      onChange={(e) => setSellerName(e.target.value)}
+                      onChange={(e) => setSellerName(e.target.value.toUpperCase())}
                       placeholder="Nome completo"
                       autoComplete="off"
                     />
@@ -2502,7 +2502,7 @@ export default function VeiculosClient({ currentUser, veiculos, ultimasQuitacoes
                           id="registeredOwnerName"
                           label="Nome de quem está registrado o veículo"
                           value={registeredOwnerName}
-                          onChange={(e) => setRegisteredOwnerName(e.target.value)}
+                          onChange={(e) => setRegisteredOwnerName(e.target.value.toUpperCase())}
                           placeholder="Nome completo do proprietário registrado"
                           autoComplete="off"
                         />

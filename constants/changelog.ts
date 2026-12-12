@@ -24,6 +24,16 @@ export interface ChangelogEntry {
 /** Mais recente primeiro. Adicione novas entradas SEMPRE no topo do array. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-11-nomes-em-maiusculas',
+    date: '2026-12-11',
+    title: 'Nomes em letras maiúsculas no cadastro de veículos',
+    tag: 'melhoria',
+    items: [
+      'Marca, modelo, nome do comprador, nome do vendedor e nome do proprietário registrado agora são digitados e salvos em MAIÚSCULAS.',
+      'Veículos já cadastrados passam a aparecer em maiúsculas ao abrir para editar e ficam assim ao salvar.',
+    ],
+  },
+  {
     id: '2026-12-09-logo-404-escuro',
     date: '2026-12-09',
     title: 'Logo branco na página de erro 404 no tema escuro',
